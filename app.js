@@ -1,20 +1,9 @@
-/*
-  Sleek Portfolio — Interactions & Data (UPDATED)
-  - Minimal particles
-  - Scroll reveals
-  - Project grid generation
-  - Modal with full-width carousel (images + videos)
-  - Lightbox w/ keyboard navigation (images + videos)
-  - Fixes: reliable close button + improved mobile behavior
-*/
-
-const $ = (q, s = document) => s.querySelector(q);
-const $$ = (q, s = document) => Array.from(s.querySelectorAll(q));
-
-const state = {
-  projects: [
+const PROJECTS = [
     {
       title: 'MeciulTau',
+      cover: 'MeciulTau1.jpg',
+      site: 'meciultau.ro',
+      demoLabel: 'Open the live demo',
       logo: 'MeciulTau.png',
       short: 'Automatic football match analysis from one panoramic camera.',
       overview:
@@ -32,10 +21,13 @@ const state = {
     },
     {
       title: 'Renov',
+      cover: 'Renov1.jpg',
+      site: 'renov.space',
+      demoLabel: 'Visit renov.space',
       logo: 'Renov.png',
-      short: 'Virtual staging for real estate. 2,000+ users.',
+      short: 'The most advanced virtual staging system out there. 2,000+ users.',
       overview:
-        'Photograph an empty room, get it furnished and photoreal, from every angle, in minutes. Renov rebuilds the room in 3D and places real, buyable furniture in it, so every photo of the room shows the same pieces. I built the whole platform and run it in production.',
+        'Renov rebuilds an empty room in 3D and furnishes it with real, buyable products: photoreal, and identical from every angle, in minutes. I built the whole platform and run it in production.',
       role: 'Founder · Product · Engineering',
       year: '2026',
       stack: 'React · TypeScript · Postgres · three.js · Docker · AI',
@@ -53,6 +45,9 @@ const state = {
     },
     {
       title: 'Oru',
+      cover: 'Oru1.jpg',
+      site: 'oru.best',
+      demoLabel: 'Visit oru.best',
       logo: 'Oru.png',
       short: 'He does the work, you press Send.',
       overview:
@@ -71,6 +66,7 @@ const state = {
     },
     {
       title: 'Rithmo Wheel',
+      cover: 'RW-cover.jpg',
       logo: 'RW.png',
       short: 'Ultralight regenerative CVT drive with seamless, infinite gear ratios.',
       overview: 'Ultralight regenerative CVT drive with seamless, infinite gear ratios.',
@@ -163,338 +159,113 @@ const state = {
       ]
     }
 
-  ],
-  currentIdx: 0,
-  currentProject: null,
-  lightboxIndex: 0,
-  scrollY: 0
-};
+];
 
-/* Year in footer */
-const yearEl = $('#year');
-if (yearEl) yearEl.textContent = new Date().getFullYear();
+/* ---------- helpers ---------- */
+const $ = (q, s = document) => s.querySelector(q);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const isVideo = g => g.type === 'video' || /\.(mp4|webm)$/i.test(g.src);
+const hasLink = u => u && u !== '#';
+const tags = stack => stack.split('·').map(t => t.trim()).filter(Boolean)
+  .map((t, i) => `<li class="t${i % 6}">${esc(t)}</li>`).join('');
+const linkBtn = p => hasLink(p.demo)
+  ? `<a class="btn red" href="${esc(p.demo)}"${p.demo.startsWith('http') ? ' target="_blank" rel="noopener"' : ''}>${esc(p.demoLabel || 'Live demo')}</a>` : '';
 
-/* Particle background — subtle */
-(function particles() {
-  const c = $('#particles');
-  if (!c) return;
-  const ctx = c.getContext('2d');
-  let w, h, dpr;
-  const dots = [];
-  const COUNT = 80;
+$('#year').textContent = new Date().getFullYear();
 
-  function resize() {
-    dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
-    w = (c.width = innerWidth * dpr);
-    h = (c.height = innerHeight * dpr);
-    c.style.width = innerWidth + 'px';
-    c.style.height = innerHeight + 'px';
-  }
-  window.addEventListener('resize', resize, { passive: true });
-  resize();
-
-  for (let i = 0; i < COUNT; i++) {
-    dots.push({
-      x: Math.random() * w,
-      y: Math.random() * h,
-      r: 0.5 + Math.random() * 1.4,
-      vx: (-0.15 + Math.random() * 0.3) * dpr,
-      vy: (-0.15 + Math.random() * 0.3) * dpr,
-      a: 0.15 + Math.random() * 0.25
-    });
-  }
-
-  function tick() {
-    ctx.clearRect(0, 0, w, h);
-    ctx.globalCompositeOperation = 'lighter';
-    dots.forEach(p => {
-      p.x += p.vx;
-      p.y += p.vy;
-      if (p.x < 0 || p.x > w) p.vx *= -1;
-      if (p.y < 0 || p.y > h) p.vy *= -1;
-      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 6);
-      g.addColorStop(0, 'rgba(255,0,72,' + p.a + ')');
-      g.addColorStop(1, 'rgba(255,0,72,0)');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r * 6, 0, Math.PI * 2);
-      ctx.fill();
-    });
-    requestAnimationFrame(tick);
-  }
-  tick();
-})();
-
-/* Reveal on scroll */
-const io = new IntersectionObserver(
-  entries => {
-    entries.forEach(e => {
-      if (e.isIntersecting) {
-        e.target.classList.add('in');
-        io.unobserve(e.target);
-      }
-    });
-  },
-  { threshold: 0.08 }
-);
-
-/* Build projects grid */
-const grid = $('#projectsGrid');
-if (grid) {
-  state.projects.forEach((p, idx) => {
-    const article = document.createElement('article');
-    article.className = 'card reveal';
-    article.setAttribute('role', 'listitem');
-
-    article.innerHTML = `
-      <div class="card-head">
-        <div class="card-logo" aria-hidden="true">
-          <img src="${p.logo}" alt="${p.title} logo"/>
-        </div>
-        <div>
-          <h3 class="card-title">${p.title}</h3>
-          <p class="card-sub">${p.short}</p>
-        </div>
+/* ---------- featured + earlier ---------- */
+const FEATURED = 4;
+$('#features').innerHTML = PROJECTS.slice(0, FEATURED).map((p, i) => `
+  <article class="feature">
+    <button class="feature-media" type="button" data-open="${i}" aria-label="${esc(p.title)}: details and media">
+      <img src="${esc(p.cover)}" alt="" loading="${i ? 'lazy' : 'eager'}" />
+      <span class="media-hint">${p.gallery.length} ${p.gallery.length === 1 ? 'item' : 'items'} · View media</span>
+    </button>
+    <div class="cv">
+      <header class="cv-hd">
+        <h3 class="display logo-title"><img src="${esc(p.logo)}" alt="" />${esc(p.title)}</h3>
+        ${p.site ? `<small>${esc(p.site)}</small>` : `<small>${esc(p.year)}</small>`}
+      </header>
+      <div class="cv-bd">
+        <p class="role"><i>${esc(p.role)}</i> <span class="y">${esc(p.year)}</span></p>
+        <p class="short">${esc(p.short)}</p>
+        <p>${esc(p.overview)}</p>
+        <ul class="tags">${tags(p.stack)}</ul>
+        <div class="actions">${linkBtn(p)}<button class="btn ghost" type="button" data-open="${i}">Details &amp; media</button></div>
       </div>
-      <div class="card-body">${p.overview}</div>
-      <div class="card-actions">
-        <a href="#" class="btn ghost" data-open="${idx}">See details</a>
-      </div>
-    `;
+    </div>
+  </article>`).join('');
 
-    grid.appendChild(article);
-    io.observe(article);
-  });
+$('#earlier').innerHTML = PROJECTS.slice(FEATURED).map((p, j) => `
+  <button class="mini" type="button" data-open="${FEATURED + j}">
+    <span class="mini-hd"><img src="${esc(p.logo)}" alt="" /><span class="display">${esc(p.title)}</span><span class="y">${esc(p.year)}</span></span>
+    <span class="mini-bd">${esc(p.short)}</span>
+  </button>`).join('');
+
+/* ---------- project dialog ---------- */
+const pd = $('#pd'), track = $('#pd-track');
+let cur = null;
+
+function slideHTML(g, i) {
+  return isVideo(g)
+    ? `<figure class="slide"><video src="${esc(g.src)}" controls playsinline preload="metadata"></video><figcaption>${esc(g.alt || '')}</figcaption></figure>`
+    : `<figure class="slide"><button type="button" class="zoom" data-zoom="${i}" aria-label="Enlarge: ${esc(g.alt || '')}"><img src="${esc(g.src)}" alt="${esc(g.alt || '')}" loading="lazy" /></button><figcaption>${esc(g.alt || '')}</figcaption></figure>`;
 }
 
-/* Modal logic */
-const modal = $('#projectModal');
-const carTrack = $('#carTrack');
-let slideIdx = 0; // for carousel
-
-function isVideoItem(g) {
-  if (!g || !g.src) return false;
-  if (g.type && g.type.toLowerCase() === 'video') return true;
-  return /\.(mp4|webm|ogg)(\?|#|$)/i.test(g.src);
+function openProject(i) {
+  cur = PROJECTS[i];
+  $('#pd-title').innerHTML = `<img src="${esc(cur.logo)}" alt="" />${esc(cur.title)}`;
+  $('#pd-short').textContent = cur.short;
+  $('#pd-over').textContent = cur.overview;
+  $('#pd-role').textContent = cur.role;
+  $('#pd-year').textContent = cur.year;
+  $('#pd-stack').innerHTML = tags(cur.stack);
+  $('#pd-actions').innerHTML = linkBtn(cur) + (hasLink(cur.repo) ? `<a class="btn ghost" href="${esc(cur.repo)}" target="_blank" rel="noopener">Source</a>` : '');
+  $('#pd-actions').hidden = !$('#pd-actions').innerHTML;
+  track.innerHTML = cur.gallery.map(slideHTML).join('');
+  track.scrollLeft = 0;
+  pd.classList.toggle('single', cur.gallery.length < 2);
+  updateCount();
+  pd.showModal();
+  pd.querySelector('.pd-info').scrollTop = 0;
 }
 
-function lockBodyScroll() {
-  state.scrollY = window.scrollY || window.pageYOffset || 0;
-  document.body.style.position = 'fixed';
-  document.body.style.top = `-${state.scrollY}px`;
-  document.body.style.left = '0';
-  document.body.style.right = '0';
-  document.body.style.width = '100%';
+const slideIndex = () => Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+function updateCount() {
+  const n = cur ? cur.gallery.length : 0, i = slideIndex();
+  $('#pd-count').textContent = n > 1 ? `${i + 1} / ${n}` : '';
+  track.querySelectorAll('video').forEach((v, k) => { if (k !== i) v.pause(); });
 }
-function unlockBodyScroll() {
-  document.body.style.position = '';
-  document.body.style.top = '';
-  document.body.style.left = '';
-  document.body.style.right = '';
-  document.body.style.width = '';
-  window.scrollTo(0, state.scrollY || 0);
+function step(d) {
+  const n = cur.gallery.length, i = (slideIndex() + d + n) % n;
+  track.scrollTo({ left: i * track.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
+track.addEventListener('scroll', () => requestAnimationFrame(updateCount), { passive: true });
 
-function openModal(idx) {
-  const p = state.projects[idx];
-  state.currentProject = p;
-  state.currentIdx = idx;
-  slideIdx = 0;
-
-  $('#modalTitle').textContent = p.title.toUpperCase();
-  $('#modalDesc').textContent = p.short; // subheadline small description
-  $('#modalOverview').textContent = p.overview;
-  $('#modalRole').textContent = p.role;
-  $('#modalYear').textContent = p.year;
-  $('#modalStack').textContent = p.stack;
-
-  const demoBtn = $('#modalDemo');
-  const repoBtn = $('#modalRepo');
-  if (p.demo && p.demo !== '#') {
-    demoBtn.href = p.demo;
-    demoBtn.style.display = 'inline-flex';
-  } else demoBtn.style.display = 'none';
-  if (p.repo && p.repo !== '#') {
-    repoBtn.href = p.repo;
-    repoBtn.style.display = 'inline-flex';
-  } else repoBtn.style.display = 'none';
-
-  // Build slides full-width (images or videos)
-  carTrack.innerHTML = '';
-  p.gallery.forEach((g, i) => {
-    const slide = document.createElement('div');
-    slide.className = 'car-slide';
-
-    if (isVideoItem(g)) {
-      const v = document.createElement('video');
-      v.setAttribute('preload', 'metadata');
-      v.setAttribute('playsinline', '');
-      v.setAttribute('muted', '');       // quiet in carousel
-      v.setAttribute('loop', '');        // gentle motion if user plays
-      v.src = g.src;
-      v.title = g.alt || (p.title + ' video');
-      // open the lightbox on click of the SLIDE to avoid fighting controls
-      slide.addEventListener('click', () => openLightbox(i));
-      slide.appendChild(v);
-    } else {
-      const img = document.createElement('img');
-      img.src = g.src;
-      img.alt = g.alt || (p.title + ' screenshot');
-      img.loading = 'lazy';
-      img.decoding = 'async';
-      img.addEventListener('click', () => openLightbox(i));
-      slide.appendChild(img);
-    }
-
-    carTrack.appendChild(slide);
-  });
-  updateCarousel();
-
-  modal.setAttribute('aria-hidden', 'false');
-  lockBodyScroll();
-}
-
-function closeModal() {
-  modal.setAttribute('aria-hidden', 'true');
-  unlockBodyScroll();
-}
-
-function updateCarousel() {
-  const container = $('.carousel');
-  if (!container) return;
-  const width = container.clientWidth;
-  carTrack.style.transform = `translateX(-${width * slideIdx}px)`;
-}
-
-const prevBtn = $('[data-prev]');
-const nextBtn = $('[data-next]');
-if (prevBtn) prevBtn.addEventListener('click', () => { slideIdx = Math.max(0, slideIdx - 1); updateCarousel(); });
-if (nextBtn) nextBtn.addEventListener('click', () => {
-  const max = state.currentProject ? state.currentProject.gallery.length - 1 : 0;
-  slideIdx = Math.min(max, slideIdx + 1);
-  updateCarousel();
+document.addEventListener('click', e => {
+  const o = e.target.closest('[data-open]');
+  if (o) return openProject(+o.dataset.open);
+  const s = e.target.closest('[data-step]');
+  if (s) return step(+s.dataset.step);
+  const z = e.target.closest('[data-zoom]');
+  if (z) return openLightbox(cur.gallery[+z.dataset.zoom]);
+  if (e.target.closest('[data-close]')) return e.target.closest('dialog').close();
+});
+/* click on the backdrop closes */
+[pd, $('#lb')].forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
+pd.addEventListener('close', () => track.querySelectorAll('video').forEach(v => v.pause()));
+pd.addEventListener('keydown', e => {
+  if ($('#lb').open || !cur || cur.gallery.length < 2) return;
+  if (e.key === 'ArrowRight') step(1);
+  if (e.key === 'ArrowLeft') step(-1);
 });
 
-window.addEventListener('resize', () => {
-  if (modal.getAttribute('aria-hidden') === 'false') updateCarousel();
-}, { passive: true });
-
-// robust: delegate any [data-close] click to close modal (button OR backdrop)
-// covers dynamic DOM, z-index oddities, and bubbling from inner icons
-if (modal) {
-  modal.addEventListener('click', (e) => {
-    const closeEl = e.target.closest('[data-close]');
-    if (closeEl) {
-      e.preventDefault();
-      closeModal();
-    }
-  });
+/* ---------- lightbox ---------- */
+const lb = $('#lb');
+function openLightbox(g) {
+  $('#lb-stage').innerHTML = isVideo(g)
+    ? `<video src="${esc(g.src)}" controls autoplay playsinline></video>`
+    : `<img src="${esc(g.src)}" alt="${esc(g.alt || '')}" />`;
+  lb.showModal();
 }
-
-// delegate open from projects grid
-if (grid) {
-  grid.addEventListener('click', e => {
-    const btn = e.target.closest('[data-open]');
-    if (!btn) return;
-    e.preventDefault();
-    openModal(parseInt(btn.getAttribute('data-open'), 10));
-  });
-}
-
-// keyboard for modal
-window.addEventListener('keydown', e => {
-  if (modal.getAttribute('aria-hidden') === 'true') return;
-  if (e.key === 'Escape') closeModal();
-  if (e.key === 'ArrowLeft') prevBtn && prevBtn.click();
-  if (e.key === 'ArrowRight') nextBtn && nextBtn.click();
-});
-
-/* Lightbox */
-const lightbox = $('#lightbox');
-const lightboxImg = $('#lightboxImg');
-const lightboxVideo = $('#lightboxVideo');
-const lightboxCaption = $('#lightboxCaption');
-
-function showLightboxImage(src, alt) {
-  // hide video, pause + clear
-  lightboxVideo.pause();
-  lightboxVideo.removeAttribute('src');
-  lightboxVideo.style.display = 'none';
-
-  // show image
-  lightboxImg.src = src;
-  lightboxImg.alt = alt || 'Screenshot';
-  lightboxImg.style.display = '';
-}
-
-function showLightboxVideo(src, alt) {
-  // hide image
-  lightboxImg.removeAttribute('src');
-  lightboxImg.style.display = 'none';
-
-  // show video
-  lightboxVideo.src = src;
-  lightboxVideo.setAttribute('playsinline', '');
-  lightboxVideo.controls = true;
-  lightboxVideo.style.display = '';
-  // Do NOT autoplay by default — user can press play.
-}
-
-function openLightbox(i) {
-  state.lightboxIndex = i;
-  const g = state.currentProject.gallery[i];
-  lightboxCaption.textContent = g.alt || '';
-
-  if (isVideoItem(g)) {
-    showLightboxVideo(g.src, g.alt);
-  } else {
-    showLightboxImage(g.src, g.alt);
-  }
-  lightbox.setAttribute('aria-hidden', 'false');
-}
-
-function closeLightbox() {
-  lightbox.setAttribute('aria-hidden', 'true');
-  // Pause & clear video when closing
-  lightboxVideo.pause();
-}
-
-$$('[data-lightbox-close]').forEach(el => el.addEventListener('click', closeLightbox));
-const lbPrev = $('[data-lightbox-prev]');
-const lbNext = $('[data-lightbox-next]');
-if (lbPrev) lbPrev.addEventListener('click', () => shiftLightbox(-1));
-if (lbNext) lbNext.addEventListener('click', () => shiftLightbox(1));
-
-function shiftLightbox(delta) {
-  const len = state.currentProject.gallery.length;
-  state.lightboxIndex = (state.lightboxIndex + delta + len) % len;
-  const g = state.currentProject.gallery[state.lightboxIndex];
-  lightboxCaption.textContent = g.alt || '';
-
-  if (isVideoItem(g)) {
-    showLightboxVideo(g.src, g.alt);
-  } else {
-    // make sure any previously playing video is paused
-    lightboxVideo.pause();
-    showLightboxImage(g.src, g.alt);
-  }
-}
-
-window.addEventListener('keydown', e => {
-  if (lightbox.getAttribute('aria-hidden') === 'true') return;
-  if (e.key === 'Escape') closeLightbox();
-  if (e.key === 'ArrowLeft') shiftLightbox(-1);
-  if (e.key === 'ArrowRight') shiftLightbox(1);
-});
-
-/* Accessibility: clicking backdrops close */
-const modalBackdrop = $('.modal-backdrop');
-if (modalBackdrop) modalBackdrop.addEventListener('click', closeModal);
-const lightboxBackdrop = $('.lightbox-backdrop');
-if (lightboxBackdrop) lightboxBackdrop.addEventListener('click', closeLightbox);
-
-/* Progressive enhancement: add reveal class to hero & section headers */
-$$('.hero, .section-head').forEach(el => {
-  el.classList.add('reveal');
-  io.observe(el);
-});
+lb.addEventListener('close', () => { $('#lb-stage').innerHTML = ''; });
