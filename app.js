@@ -21,7 +21,7 @@ const PROJECTS = [
     },
     {
       title: 'Renov',
-      cover: 'Renov1.jpg',
+      cover: 'Renov-1.jpg',
       site: 'renov.space',
       demoLabel: 'Visit renov.space',
       logo: 'Renov.png',
@@ -34,18 +34,16 @@ const PROJECTS = [
       demo: 'https://renov.space',
       repo: '#',
       gallery: [
-        { src: 'Renov1.jpg', alt: 'renov.space' },
+        { src: 'Renov-1.jpg', alt: 'The same furniture, in every angle' },
         { src: 'Renov7.mp4', alt: 'Product demo', type: 'video' },
-        { src: 'Renov3.jpg', alt: 'Same room, empty and staged in Renov' },
-        { src: 'Renov2.jpg', alt: 'The editor: render with real products' },
-        { src: 'Renov4.jpg', alt: 'Styles' },
-        { src: 'Renov5.jpg', alt: 'SEO page: multi-angle virtual staging' },
-        { src: 'Renov6.jpg', alt: 'SEO page: best virtual staging software' }
+        { src: 'Renov-2.jpg', alt: 'As shot, and staged in 3D' },
+        { src: 'Renov-3.jpg', alt: 'Change one piece, every angle follows' },
+        { src: 'Renov-4.jpg', alt: '6,000+ real products, at their real size' }
       ]
     },
     {
       title: 'Oru',
-      cover: 'Oru1.jpg',
+      cover: 'Oru-2.jpg',
       site: 'oru.best',
       demoLabel: 'Visit oru.best',
       logo: 'Oru.png',
@@ -58,10 +56,32 @@ const PROJECTS = [
       demo: 'https://oru.best',
       repo: '#',
       gallery: [
-        { src: 'Oru1.jpg', alt: 'oru.best' },
+        { src: 'Oru-2.jpg', alt: 'Today: who is waiting on you' },
         { src: 'Oru4.mp4', alt: 'Promo', type: 'video' },
-        { src: 'Oru2.jpg', alt: 'Today, drafts and messages' },
-        { src: 'Oru3.jpg', alt: 'Replies and follow-ups' }
+        { src: 'Oru-1.jpg', alt: 'Your LinkedIn companion' },
+        { src: 'Oru-3.jpg', alt: 'Every conversation, read for you' },
+        { src: 'Oru-4.jpg', alt: 'Drafts in your voice' },
+        { src: 'Oru-5.jpg', alt: 'Smarter invites' }
+      ]
+    },
+    {
+      title: 'Founders Hive',
+      cover: 'FH1.jpg',
+      site: 'foundershive.space',
+      demoLabel: 'Visit foundershive.space',
+      logo: 'FH.png',
+      short: 'The platform behind a community of 300+ founders, mentors and investors.',
+      overview:
+        'I built the whole system Founders Hive runs on: memberships and payments, mentor matching, the member portal, a resource library, an admin back office and the Discord bot that ties it together. It runs every day for 300+ founders, 40 mentors and 120 investors.',
+      role: 'Engineer · Full-stack',
+      year: '2026',
+      stack: 'Next.js · TypeScript · Postgres · Prisma · Stripe · Discord bot',
+      demo: 'https://foundershive.space',
+      repo: '#',
+      gallery: [
+        { src: 'FH1.jpg', alt: 'foundershive.space' },
+        { src: 'FH2.jpg', alt: 'Built by founders, for every founder' },
+        { src: 'FH3.jpg', alt: 'Mentors' }
       ]
     },
     {
@@ -157,6 +177,26 @@ const PROJECTS = [
       gallery: [
         { src: 'Knottrax1.png', alt: 'Heatmap view' }
       ]
+    },
+    {
+      title: 'Drone Soccer Academy',
+      cover: 'DSA1.jpg',
+      site: 'dronesoccer-academy.ro',
+      demoLabel: 'Visit the site',
+      logo: 'DSA.png',
+      short: 'Immersive 3D website for Romania’s drone soccer academy.',
+      overview:
+        'A bilingual (RO/EN) website with a real-time 3D drone: the sport explained, programs for schools and events, and booking.',
+      role: 'Design · Front-end',
+      year: '2026',
+      stack: 'Next.js · React Three Fiber · GSAP · i18n',
+      demo: 'https://dronesoccer-academy.ro',
+      repo: '#',
+      gallery: [
+        { src: 'DSA1.jpg', alt: 'Football, but with drones' },
+        { src: 'DSA2.jpg', alt: 'Our mission' },
+        { src: 'DSA3.jpg', alt: 'You take control' }
+      ]
     }
 
 ];
@@ -174,7 +214,7 @@ const linkBtn = p => hasLink(p.demo)
 $('#year').textContent = new Date().getFullYear();
 
 /* ---------- featured + earlier ---------- */
-const FEATURED = 4;
+const FEATURED = 5;
 $('#features').innerHTML = PROJECTS.slice(0, FEATURED).map((p, i) => `
   <article class="feature">
     <button class="feature-media" type="button" data-open="${i}" aria-label="${esc(p.title)}: details and media">
