@@ -1,0 +1,730 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MeciulTau — Match Intelligence</title>
+<style>
+:root {
+  --ink:#0b0b0c; --ink2:#3b3b40; --mut:#8c8c93; --mut2:#b4b4ba; --line:#e8e8eb; --line2:#d6d6db; --bg:#fff; --bg2:#f7f7f8;
+  --A:#ff4d00; --B:#1f47ff; --ok:#12a150;
+  --mono:"JetBrains Mono","IBM Plex Mono","Cascadia Mono","Cascadia Code","SF Mono",Consolas,monospace;
+}
+* { box-sizing:border-box; border-radius:0 !important; }
+html { scroll-behavior:smooth; }
+body { margin:0; background:var(--bg); color:var(--ink); font:13px/1.6 var(--mono); -webkit-font-smoothing:antialiased; font-variant-numeric:tabular-nums; }
+button { font:inherit; color:inherit; cursor:pointer; }
+::selection { background:var(--ink); color:#fff; }
+.wrap { max-width:1480px; margin:0 auto; padding:0 48px; }
+.mut { color:var(--mut); } .A { color:var(--A); } .B { color:var(--B); }
+
+/* top bar */
+header.bar { position:sticky; top:0; z-index:50; background:rgba(255,255,255,.94); backdrop-filter:blur(10px); border-bottom:1px solid var(--line); }
+header.bar .wrap { display:flex; align-items:center; gap:36px; height:64px; }
+.mark { display:flex; align-items:center; gap:12px; font-weight:600; letter-spacing:.04em; white-space:nowrap; }
+.mark i { width:14px; height:14px; background:var(--ink); display:block; }
+.mark span { font-weight:400; color:var(--mut); letter-spacing:0; }
+.tabs { display:flex; border:1px solid var(--line2); }
+.tabs button { border:0; border-right:1px solid var(--line2); background:#fff; padding:8px 18px; color:var(--ink2); transition:background .15s, color .15s; }
+.tabs button:last-child { border-right:0; }
+.tabs button:hover { background:var(--bg2); }
+.tabs button.on { background:var(--ink); color:#fff; }
+.status { margin-left:auto; display:flex; gap:28px; color:var(--mut); white-space:nowrap; }
+.live-dot { display:inline-block; width:7px; height:7px; background:var(--ok); margin-right:9px; transform:translateY(-1px); animation:blink 1.8s steps(2, start) infinite; }
+@keyframes blink { to { visibility:hidden; } }
+
+/* sections */
+section { border-bottom:1px solid var(--line); padding:80px 0; }
+.sh { display:grid; grid-template-columns:88px 1fr minmax(0, 520px); align-items:baseline; gap:24px; margin-bottom:40px; }
+.sh .ix { color:var(--mut); font-size:15px; }
+.sh h2 { margin:0; font-size:28px; font-weight:500; letter-spacing:-.03em; }
+.sh p { margin:0; color:var(--mut); text-align:right; }
+
+/* hero */
+.hero { padding:72px 0 0; border-bottom:0; }
+.meta { display:flex; flex-wrap:wrap; gap:10px 36px; color:var(--mut); }
+.meta b { color:var(--ink); font-weight:500; }
+.hero h1 { font-size:88px; line-height:1; font-weight:500; letter-spacing:-.055em; margin:26px 0 0; }
+.hero .teams { display:flex; gap:40px; margin-top:28px; font-size:15px; }
+.kit { display:inline-flex; align-items:center; gap:10px; }
+.kit i { width:12px; height:12px; display:inline-block; }
+.kit s { text-decoration:none; width:12px; height:12px; display:inline-block; border:1px solid var(--line2); }
+.kpis { display:grid; grid-template-columns:repeat(6, 1fr); border-top:1px solid var(--ink); border-bottom:1px solid var(--line); margin-top:64px; }
+.kpi { padding:22px 24px 26px; border-left:1px solid var(--line); min-width:0; }
+.kpi:first-child { border-left:0; padding-left:0; }
+.kpi .l { color:var(--mut); }
+.kpi .v { font-size:40px; line-height:1.1; letter-spacing:-.04em; margin-top:14px; white-space:nowrap; }
+.kpi .v small { font-size:15px; letter-spacing:0; color:var(--mut); margin-left:6px; }
+.kpi .s { margin-top:10px; color:var(--mut); font-size:12px; }
+.split { display:flex; height:4px; margin-top:14px; background:var(--line); }
+.split i { display:block; height:100%; }
+
+/* live */
+.live { display:grid; grid-template-columns:minmax(0, 1fr) 360px; border:1px solid var(--line2); }
+.vid { grid-column:1 / -1; position:relative; background:#000; aspect-ratio:4096 / 1800; cursor:pointer; }
+.vid video { width:100%; height:100%; display:block; object-fit:contain; }
+.vid .tag { position:absolute; left:16px; top:14px; color:#fff; background:rgba(0,0,0,.55); padding:4px 10px; font-size:12px; pointer-events:none; }
+.vid .big { position:absolute; inset:0; display:grid; place-items:center; pointer-events:none; transition:opacity .2s; }
+.vid .big i { width:76px; height:76px; border:1px solid rgba(255,255,255,.8); display:grid; place-items:center; color:#fff; font-style:normal; font-size:22px; background:rgba(0,0,0,.35); }
+.vid.playing .big { opacity:0; }
+.ctl { grid-column:1 / -1; display:flex; align-items:center; gap:0; border-top:1px solid var(--line2); height:48px; }
+.ctl button { height:100%; border:0; border-right:1px solid var(--line); background:#fff; padding:0 18px; color:var(--ink2); }
+.ctl button:hover { background:var(--bg2); color:var(--ink); }
+.ctl .tc { padding:0 20px; border-right:1px solid var(--line); height:100%; display:flex; align-items:center; gap:8px; }
+.ctl .tc b { font-weight:500; }
+.ctl .sp { display:flex; height:100%; margin-left:auto; border-left:1px solid var(--line); }
+.ctl .sp button:last-child { border-right:0; }
+.ctl .sp button.on { background:var(--ink); color:#fff; }
+.tl { grid-column:1 / -1; position:relative; border-top:1px solid var(--line2); height:118px; cursor:crosshair; user-select:none; }
+.tl canvas { width:100%; height:100%; display:block; }
+.tl .ph { position:absolute; top:0; bottom:0; width:1px; background:var(--ink); pointer-events:none; }
+.tl .ph::before { content:""; position:absolute; top:0; left:-4px; width:9px; height:9px; background:var(--ink); }
+.tl .hv { position:absolute; top:0; bottom:0; width:1px; background:var(--mut2); pointer-events:none; display:none; }
+.tl .hv span { position:absolute; top:4px; left:6px; background:var(--ink); color:#fff; padding:1px 6px; font-size:11px; white-space:nowrap; }
+.mapbox { border-top:1px solid var(--line2); padding:28px 32px 26px; min-width:0; }
+.mapbox canvas { width:100%; aspect-ratio:88 / 48; display:block; }
+.maplegend { display:flex; flex-wrap:wrap; gap:8px 26px; margin-top:16px; color:var(--mut); font-size:12px; }
+.maplegend span { display:inline-flex; align-items:center; gap:8px; }
+.maplegend i { width:9px; height:9px; display:inline-block; }
+.panel { border-top:1px solid var(--line2); border-left:1px solid var(--line2); display:flex; flex-direction:column; }
+.panel h3 { margin:0; padding:18px 22px 12px; font-size:13px; font-weight:500; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; }
+.panel h3 span { color:var(--mut); font-weight:400; }
+.tg { display:flex; justify-content:space-between; align-items:center; padding:10px 22px; border-bottom:1px solid var(--line); cursor:pointer; color:var(--ink2); }
+.tg:hover { background:var(--bg2); color:var(--ink); }
+.tg kbd { font:inherit; color:var(--mut2); margin-left:8px; font-size:11px; }
+.tg input { appearance:none; -webkit-appearance:none; width:32px; height:16px; margin:0; border:1px solid var(--ink); position:relative; cursor:pointer; background:#fff; transition:background .15s; flex:none; }
+.tg input::after { content:""; position:absolute; top:2px; left:2px; width:10px; height:10px; background:var(--ink); transition:transform .15s, background .15s; }
+.tg input:checked { background:var(--ink); }
+.tg input:checked::after { background:#fff; transform:translateX(16px); }
+.ro { display:grid; grid-template-columns:1fr 1fr; }
+.ro > div { padding:12px 22px 13px; border-bottom:1px solid var(--line); min-width:0; }
+.ro > div:nth-child(odd) { border-right:1px solid var(--line); }
+.ro .l { color:var(--mut); font-size:11.5px; }
+.ro .v { font-size:17px; letter-spacing:-.02em; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ro .wide { grid-column:1 / -1; border-right:0 !important; }
+.ctrlbar { display:flex; height:6px; margin-top:9px; background:var(--line); }
+.ctrlbar i { display:block; height:100%; transition:width .25s; }
+
+/* charts */
+.g2 { display:grid; grid-template-columns:1fr 1fr; border:1px solid var(--line2); }
+.g3 { display:grid; grid-template-columns:repeat(3, 1fr); border:1px solid var(--line2); }
+.cell { padding:28px 32px 30px; min-width:0; border-left:1px solid var(--line2); }
+.cell:first-child { border-left:0; }
+.cell + .cell.row2, .row2 { border-top:1px solid var(--line2); }
+.g2 > .cell:nth-child(odd), .g3 > .cell:nth-child(3n + 1) { border-left:0; }
+.ct { display:flex; justify-content:space-between; align-items:baseline; gap:16px; margin-bottom:22px; }
+.ct b { font-weight:500; font-size:15px; }
+.ct span { color:var(--mut); font-size:12px; text-align:right; }
+svg.ch { width:100%; height:auto; display:block; overflow:visible; }
+svg.ch text { font-family:var(--mono); font-size:11px; fill:var(--mut); }
+.bigsplit { display:grid; grid-template-columns:1fr auto 1fr; align-items:end; gap:24px; }
+.bigsplit .n { font-size:96px; line-height:.9; letter-spacing:-.06em; }
+.bigsplit .n small { font-size:28px; letter-spacing:0; }
+.bigsplit .r { text-align:right; }
+.bigsplit .mid { color:var(--mut); padding-bottom:10px; text-align:center; }
+.thick { display:flex; height:14px; margin:28px 0 8px; }
+.thick i { display:block; height:100%; transition:width .5s; }
+.thirds { margin-top:8px; }
+.thirds .row { display:grid; grid-template-columns:88px 1fr; align-items:center; gap:16px; margin-top:14px; }
+.thirds .bar { display:flex; height:30px; }
+.thirds .bar i { display:flex; align-items:center; padding-left:8px; font-style:normal; font-size:11.5px; color:#fff; overflow:hidden; white-space:nowrap; }
+.thirds .axis { display:grid; grid-template-columns:88px 1fr 1fr 1fr; gap:0 16px; margin-top:10px; color:var(--mut); font-size:11.5px; }
+.heat canvas { width:100%; aspect-ratio:2 / 1; display:block; }
+.heat .foot { display:flex; justify-content:space-between; margin-top:16px; color:var(--mut); font-size:12px; }
+.ramp { display:flex; align-items:center; gap:10px; }
+.ramp i { width:96px; height:6px; display:block; }
+.stats3 { display:grid; grid-template-columns:repeat(3, 1fr); border-top:1px solid var(--line); margin-top:26px; }
+.stats3 div { padding:14px 0 0; }
+.stats3 .v { font-size:24px; letter-spacing:-.03em; }
+.stats3 .l { color:var(--mut); font-size:11.5px; }
+
+/* events */
+.ev { display:grid; grid-template-columns:minmax(0, 1.25fr) minmax(0, 1fr); border:1px solid var(--line2); }
+.ev .shotmap { padding:28px 32px; border-right:1px solid var(--line2); }
+.ev .shotmap canvas { width:100%; aspect-ratio:88 / 48; display:block; }
+table { width:100%; border-collapse:collapse; }
+.tbl { max-height:560px; overflow:auto; }
+th { position:sticky; top:0; background:#fff; text-align:left; font-weight:400; color:var(--mut); padding:14px 20px 10px; border-bottom:1px solid var(--line2); font-size:12px; }
+td { padding:10px 20px; border-bottom:1px solid var(--line); white-space:nowrap; }
+tbody tr { cursor:pointer; }
+tbody tr:hover td { background:var(--bg2); }
+td .sq { display:inline-block; width:8px; height:8px; margin-right:10px; }
+td .go { color:var(--mut2); }
+tbody tr:hover .go { color:var(--ink); }
+
+/* system */
+.spec { display:grid; grid-template-columns:repeat(3, 1fr); border-top:1px solid var(--ink); }
+.spec div { padding:26px 28px 30px 0; border-bottom:1px solid var(--line); }
+.spec div:not(:nth-child(3n + 1)) { padding-left:28px; border-left:1px solid var(--line); }
+.spec .k { color:var(--mut); }
+.spec .t { font-size:17px; margin:10px 0 8px; letter-spacing:-.02em; }
+.spec p { margin:0; color:var(--ink2); }
+footer { padding:40px 0 60px; color:var(--mut); display:flex; justify-content:space-between; }
+
+.vid #vo { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+.vbtns { position:absolute; right:14px; top:12px; display:flex; z-index:6; }
+.vbtns button { height:32px; padding:0 13px; margin-left:-1px; background:rgba(11,11,12,.62); color:#fff; border:1px solid rgba(255,255,255,.4); backdrop-filter:blur(6px); transition:background .15s, color .15s; }
+.vbtns button:hover { background:rgba(11,11,12,.85); }
+.vbtns button.on { background:#fff; color:var(--ink); border-color:#fff; }
+.vbtns #bMenu { width:34px; padding:0; font-size:17px; line-height:1; }
+.vmenu { position:absolute; right:14px; top:52px; width:270px; z-index:7; background:#fff; border:1px solid var(--ink); box-shadow:0 18px 40px rgba(0,0,0,.28); display:none; cursor:default; }
+.vmenu.on { display:block; }
+.vmenu h4 { margin:0; padding:12px 16px; font-weight:500; font-size:13px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; }
+.vmenu h4 span { color:var(--mut); font-weight:400; }
+.vmenu .tg { padding:10px 16px; }
+.vmenu .tg:last-child { border-bottom:0; }
+#vpip { position:absolute; left:50%; bottom:14px; transform:translateX(-50%); width:27%; aspect-ratio:88 / 48; pointer-events:none; display:none; box-shadow:0 8px 24px rgba(0,0,0,.3); }
+#vpip.on { display:block; }
+#load { position:fixed; inset:0; z-index:100; background:#fff; display:none; place-items:center; }
+#load.on { display:grid; }
+#load div { width:280px; }
+#load .b { height:2px; background:var(--line); margin-top:14px; overflow:hidden; }
+#load .b i { display:block; height:100%; width:40%; background:var(--ink); animation:ld 1s linear infinite; }
+@keyframes ld { from { transform:translateX(-100%); } to { transform:translateX(250%); } }
+@media (max-width:1200px) {
+  .wrap { padding:0 28px; } .kpis { grid-template-columns:repeat(3, 1fr); } .kpi:nth-child(4) { border-left:0; padding-left:0; }
+  .live { grid-template-columns:1fr; } .panel { border-left:0; } .g3, .ev, .g2 { grid-template-columns:1fr; } .cell { border-left:0; border-top:1px solid var(--line2); }
+  .hero h1 { font-size:60px; } .status { display:none; }
+}
+</style>
+</head>
+<body>
+<div id="load" class="on"><div><span id="loadtxt">Loading match data</span><div class="b"><i></i></div></div></div>
+
+<header class="bar"><div class="wrap">
+  <div class="mark"><i></i>MECIULTAU <span>/ match intelligence</span></div>
+  <nav class="tabs" id="tabs"></nav>
+  <div class="status"><span><a href="../../" style="color:inherit">← Portfolio</a></span><span>Demo video: first 10 min · stats: full match</span><span id="sfps">5 Hz · 4096×1800</span></div>
+</div></header>
+
+<main>
+<section class="hero"><div class="wrap">
+  <div class="meta"><span>Match <b id="mIdx">—</b></span><span>Duration <b id="mDur">—</b></span><span>Pitch <b id="mPitch">—</b></span><span>Source <b>1 fixed panoramic camera</b></span><span>Tagging <b>none, fully automatic</b></span></div>
+  <h1 id="mName">—</h1>
+  <div class="teams"><span class="kit"><i style="background:var(--A)"></i>Team A <s id="kitA"></s></span><span class="kit"><i style="background:var(--B)"></i>Team B <s id="kitB"></s></span><span class="mut" id="kitNote">Teams identified from shirt colour</span></div>
+  <div class="kpis" id="kpis"></div>
+</div></section>
+
+<section id="live"><div class="wrap">
+  <div class="sh"><span class="ix">01</span><h2>Live tracking</h2><p>Video and the 2D model of the pitch run in sync. Every dot is a detection projected from pixels to metres.</p></div>
+  <div class="live">
+    <div class="vid" id="vid"><video id="v" muted playsinline preload="auto"></video><canvas id="vo"></canvas><canvas id="vpip"></canvas>
+      <div class="vbtns" id="vbtns"><button id="bMap" title="Minimap on the video (M)">▦ Minimap</button><button id="bMenu" title="Video layers">⋮</button></div>
+      <div class="vmenu" id="vmenu"><h4>Video layers <span>overlay</span></h4>
+        <label class="tg">Player boxes<input type="checkbox" data-o="vbox" checked></label>
+        <label class="tg">Ball<input type="checkbox" data-o="vball" checked></label>
+        <label class="tg">Ball path · 2 s<input type="checkbox" data-o="vpath" checked></label>
+        <label class="tg">Minimap on video<span><kbd>M</kbd></span><input type="checkbox" data-o="vmap" checked></label>
+      </div><span class="tag" id="vtag">Panoramic feed</span><div class="big"><i>▶</i></div></div>
+    <div class="ctl">
+      <button id="bPlay" title="Space">Play</button><button id="bBack" title="←">−10 s</button><button id="bFwd" title="→">+10 s</button>
+      <button id="bPrevS">◂ Shot</button><button id="bNextS">Shot ▸</button>
+      <div class="tc"><b id="tNow">00:00</b><span class="mut">/ <span id="tDur">00:00</span></span></div>
+      <div class="sp" id="speeds"></div>
+    </div>
+    <div class="tl" id="tl"><canvas id="tlc"></canvas><div class="hv" id="hv"><span></span></div><div class="ph" id="ph"></div></div>
+    <div class="mapbox"><canvas id="mini"></canvas>
+      <div class="maplegend"><span><i style="background:var(--A)"></i>Team A</span><span><i style="background:var(--B)"></i>Team B</span><span><i style="border:1px solid var(--mut);background:#fff"></i>Unassigned</span><span><i style="background:var(--ink);width:7px;height:7px"></i>Ball</span><span><i style="background:rgba(255,77,0,.14)"></i><i style="background:rgba(31,71,255,.14);margin-left:-6px"></i>Space control (nearest player)</span><span>Grid 5 m</span><span>Timeline: ▼ shot · ┊ kick-off · bars = possession per minute, A up, B down</span></div>
+    </div>
+    <div class="panel">
+      <h3>Layers <span>toggle</span></h3>
+      <label class="tg">Players<span><kbd>1</kbd></span><input type="checkbox" data-o="ppl" checked></label>
+      <label class="tg">Ball<span><kbd>2</kbd></span><input type="checkbox" data-o="ball" checked></label>
+      <label class="tg">Ball trail · 3 s<span><kbd>3</kbd></span><input type="checkbox" data-o="trail" checked></label>
+      <label class="tg">Space control<span><kbd>4</kbd></span><input type="checkbox" data-o="ctrl" checked></label>
+      <label class="tg">Possession marker<span><kbd>5</kbd></span><input type="checkbox" data-o="poss" checked></label>
+      <label class="tg">Coordinates<span><kbd>6</kbd></span><input type="checkbox" data-o="xy" checked></label>
+      <h3 style="border-top:1px solid var(--line);margin-top:-1px">Telemetry <span id="rClock">00:00.0</span></h3>
+      <div class="ro">
+        <div><div class="l">Ball x</div><div class="v" id="rX">—</div></div>
+        <div><div class="l">Ball y</div><div class="v" id="rY">—</div></div>
+        <div><div class="l">Ball speed</div><div class="v" id="rS">—</div></div>
+        <div><div class="l">Zone</div><div class="v" id="rZ">—</div></div>
+        <div><div class="l">In possession</div><div class="v" id="rP">—</div></div>
+        <div><div class="l">Players detected</div><div class="v" id="rN">—</div></div>
+        <div class="wide"><div class="l">Space control now</div><div class="v"><span class="A" id="rCA">—</span> <span class="mut">/</span> <span class="B" id="rCB">—</span></div><div class="ctrlbar"><i id="cA" style="background:var(--A);width:50%"></i><i id="cB" style="background:var(--B);width:50%"></i></div></div>
+        <div class="wide" style="border-bottom:0"><div class="l">Possession · last 2 min</div><div class="v"><span class="A" id="rRA">—</span> <span class="mut">/</span> <span class="B" id="rRB">—</span></div><div class="ctrlbar"><i id="pA" style="background:var(--A);width:50%"></i><i id="pB" style="background:var(--B);width:50%"></i></div></div>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<section id="poss"><div class="wrap">
+  <div class="sh"><span class="ix">02</span><h2>Possession</h2><p>A team has the ball when one of its players is within 1 m of it. Contested and loose-ball time is left out.</p></div>
+  <div class="g2">
+    <div class="cell">
+      <div class="ct"><b>Overall</b><span id="possNote"></span></div>
+      <div class="bigsplit"><div class="n A" id="pbA">—</div><div class="mid">vs</div><div class="n B r" id="pbB">—</div></div>
+      <div class="thick"><i id="ptA" style="background:var(--A)"></i><i id="ptB" style="background:var(--B)"></i></div>
+      <div class="ct" style="margin:44px 0 0"><b>Where each team keeps the ball</b><span>share of its own possession, by third</span></div>
+      <div class="thirds" id="thirds"></div>
+    </div>
+    <div class="cell"><div class="ct"><b>Possession by 5-minute period</b><span>Team A share, %</span></div><div id="p5"></div>
+      <div class="ct" style="margin:40px 0 18px"><b>Momentum</b><span>possession balance per minute, 3-min smoothing</span></div><div id="mom"></div></div>
+  </div>
+</div></section>
+
+<section id="heat"><div class="wrap">
+  <div class="sh"><span class="ix">03</span><h2>Heat maps</h2><p>Where every detected player and the ball spent the match. Left to right as seen by the camera.</p></div>
+  <div class="g3">
+    <div class="cell heat"><div class="ct"><b>Team A</b><span id="hAn"></span></div><canvas id="hA"></canvas><div class="foot"><span class="ramp">low <i id="rampA"></i> high</span><span id="hAs"></span></div></div>
+    <div class="cell heat"><div class="ct"><b>Team B</b><span id="hBn"></span></div><canvas id="hB"></canvas><div class="foot"><span class="ramp">low <i id="rampB"></i> high</span><span id="hBs"></span></div></div>
+    <div class="cell heat"><div class="ct"><b>Ball</b><span id="hCn"></span></div><canvas id="hC"></canvas><div class="foot"><span class="ramp">low <i id="rampC"></i> high</span><span id="hCs"></span></div></div>
+  </div>
+</div></section>
+
+<section id="ball"><div class="wrap">
+  <div class="sh"><span class="ix">04</span><h2>Ball physics</h2><p>From the cleaned ball path: positions in metres, speed between consecutive sightings, physically impossible jumps removed.</p></div>
+  <div class="g2">
+    <div class="cell"><div class="ct"><b>Speed distribution</b><span>share of tracked time, km/h</span></div><div id="spd"></div>
+      <div class="stats3" id="spdS"></div></div>
+    <div class="cell"><div class="ct"><b>Ball position along the pitch</b><span>share of tracked time, left goal → right goal</span></div><div id="prof"></div>
+      <div class="stats3" id="profS"></div></div>
+  </div>
+</div></section>
+
+<section id="shape"><div class="wrap">
+  <div class="sh"><span class="ix">05</span><h2>Team shape</h2><p>Computed per frame from all players of one team, averaged per minute and smoothed. Direction of play is corrected at half-time.</p></div>
+  <div class="g2">
+    <div class="cell"><div class="ct"><b>Block height</b><span>team centre, metres from its own goal line</span></div><div id="blk"></div></div>
+    <div class="cell"><div class="ct"><b>Team width</b><span>widest to narrowest player, metres</span></div><div id="wid"></div></div>
+  </div>
+</div></section>
+
+<section id="events"><div class="wrap">
+  <div class="sh"><span class="ix">06</span><h2>Shots</h2><p>Detected automatically from the ball path entering the goal zone. Ball position at the moment of the shot. Click a row to watch it.</p></div>
+  <div class="ev">
+    <div class="shotmap"><div class="ct"><b>Shot map</b><span id="shN"></span></div><canvas id="smap"></canvas>
+      <div class="stats3" id="shS"></div></div>
+    <div class="tbl"><table><thead><tr><th>#</th><th>Time</th><th>Team</th><th>Goal</th><th>Ball at</th><th></th></tr></thead><tbody id="shots"></tbody></table></div>
+  </div>
+</div></section>
+
+<section id="sys" style="border-bottom:0"><div class="wrap">
+  <div class="sh"><span class="ix">07</span><h2>How it is measured</h2><p>One camera, one pass over the video, no sensors on players and no manual tagging.</p></div>
+  <div class="spec">
+    <div><span class="k">01 · Capture</span><div class="t">Single fixed panoramic camera</div><p>4096 × 1800 px, mounted once per venue. Works with the existing camera at the pitch.</p></div>
+    <div><span class="k">02 · Calibration</span><div class="t">Pixel → metre homography</div><p>A one-time point setup per venue maps every pixel of the panorama onto the pitch plane.</p></div>
+    <div><span class="k">03 · Ball detection</span><div class="t">RF-DETR Small, trained in-house</div><p>Full-frame tiled search every 0.5 s, tracking tiles at 10 fps, goal mouths at up to 30 fps.</p></div>
+    <div><span class="k">04 · Ball path</span><div class="t">Physics-gated tracker</div><p>Rejects jumps faster than 25 m/s, resting balls and off-pitch spares. Output: one clean path in metres.</p></div>
+    <div><span class="k">05 · Players &amp; teams</span><div class="t">Detection + shirt-colour classifier</div><p>Players found at 5 Hz, feet projected to the pitch, team assigned by k-NN on shirt colour (Lab space).</p></div>
+    <div><span class="k">06 · Events</span><div class="t">Rules on top of the tracks</div><p>Shots, kick-offs and possession. Shot recall on 5 hand-reviewed matches: 188 of 218 shots caught (86 %).</p></div>
+  </div>
+</div></section>
+</main>
+<footer class="wrap"><span>MeciulTau · match intelligence</span><span id="fmeta"></span></footer>
+
+<script>
+const MATCHES = [["mog3", "Mogoșoaia 3"]];
+const TC = { 1: "#ff4d00", 2: "#1f47ff", 0: "#a1a1aa" }, INK = "#0b0b0c";
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], v = $("#v");
+const hex = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+const rgba = (h, a) => `rgba(${hex(h).join(",")},${a})`;
+const mmss = t => { t = Math.max(0, t || 0); return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(Math.floor(t % 60)).padStart(2, "0"); };
+const sgnf = (x, d = 1) => (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(d);
+const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
+let OV = {}, ovReq = {};
+function MT_OV(k, d) { OV[k] = d; }
+let D = null, X = null, F = [], cache = {}, pending = null, lastI = -1, SPR = [], CTRL = [0, 0];
+const OPT = JSON.parse(localStorage.getItem("mt-opt") || "{}");
+
+/* ---------- loading ---------- */
+function MT_LOAD(d) { cache[d.key] = d; if (pending === d.key) { pending = null; open(d); } }
+function pick(k) {
+  $$("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.k === k)); localStorage.setItem("mt-match", k);
+  if (!ovReq[k]) { ovReq[k] = 1; const o = document.createElement("script"); o.src = `data/${k}_ov.js`; document.head.append(o); }
+  if (cache[k]) return open(cache[k]);
+  pending = k; $("#load").classList.add("on"); $("#loadtxt").textContent = "Loading " + MATCHES.find(m => m[0] === k)[1];
+  const s = document.createElement("script"); s.src = `data/${k}.js`; s.onerror = () => $("#loadtxt").textContent = `Missing data/${k}.js`; document.head.append(s);
+}
+
+/* ---------- derived numbers (all from the per-frame tracks) ---------- */
+function derive(d) {
+  const F = d.frames, n = F.length, L = d.L, W = d.W, dur = F[n - 1][0], M = Math.ceil(dur / 60) + 1;
+  const att = t => (d.halves.find(h => h.t0 <= t && t < h.t1) || d.halves[0]).att, sg = (t, tm) => att(t).R === tm ? 1 : -1;
+  const spd = new Float32Array(n).fill(NaN), sp = [], bh = Array.from({ length: W }, () => new Array(L).fill(0)), prof = new Array(L).fill(0);
+  const mom = Array.from({ length: M }, () => [0, 0]), shp = { 1: Array.from({ length: M }, () => [0, 0, 0]), 2: Array.from({ length: M }, () => [0, 0, 0]) };
+  const thirds = { 1: [0, 0, 0], 2: [0, 0, 0] }, half = { 1: [0, 0], 2: [0, 0] }, hp = { 1: 0, 2: 0 };
+  let cov = 0, pc = 0, dist = 0;
+  for (let i = 0; i < n; i++) {
+    const [t, pl, b, who] = F[i], m = Math.floor(t / 60); pc += pl.length; if (who) mom[m][who - 1]++;
+    if (b) {
+      cov++; const gx = Math.min(L - 1, Math.max(0, Math.floor(b[0] + L / 2))), gy = Math.min(W - 1, Math.max(0, Math.floor(b[1] + W / 2))); bh[gy][gx]++; prof[gx]++;
+      const p = i && F[i - 1][2]; if (p) { const dt = t - F[i - 1][0], dd = Math.hypot(b[0] - p[0], b[1] - p[1]); if (dt > 0 && dt <= .45 && dd / dt < 35) { dist += dd; spd[i] = dd / dt; sp.push(dd / dt); } }
+      if (who) { const x = sg(t, who) * b[0]; thirds[who][x < -L / 6 ? 0 : x > L / 6 ? 2 : 1]++; }
+    }
+    for (const tm of [1, 2]) {
+      let k = 0, sx = 0, y0 = 1e9, y1 = -1e9; const s = sg(t, tm);
+      for (const p of pl) if (p[2] === tm) { k++; sx += s * p[0]; y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); half[tm][s * p[0] > 0 ? 1 : 0]++; }
+      hp[tm] += k; if (k >= 3) { shp[tm][m][0] += sx / k + L / 2; shp[tm][m][1] += y1 - y0; shp[tm][m][2]++; }
+    }
+  }
+  // space control over the match: nearest labelled player per 1 m cell, every 10th frame
+  let ca = 0, cb = 0;
+  for (let i = 0; i < n; i += 10) {
+    const P = F[i][1].filter(p => p[2]); if (P.length < 4) continue;
+    for (let x = -L / 2 + .5; x < L / 2; x++) for (let y = -W / 2 + .5; y < W / 2; y++) {
+      let bd = 1e9, bt = 0; for (const p of P) { const q = (p[0] - x) ** 2 + (p[1] - y) ** 2; if (q < bd) { bd = q; bt = p[2]; } } bt === 1 ? ca++ : cb++;
+    }
+  }
+  const at = t => { let lo = 0, hi = n - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; F[m][0] <= t ? lo = m : hi = m - 1; } return lo; };
+  const shots = d.shots.map(s => { const i = at(s.t); let b = null; for (let k = 0; k <= 8 && !b; k++) b = (F[i - k] || [])[2] || (F[i + k] || [])[2]; return { ...s, b }; });
+  sp.sort((a, b) => a - b); const q = p => sp.length ? sp[Math.min(sp.length - 1, Math.floor(p * sp.length))] : 0;
+  const avg = (A, j) => A.map(r => r[2] ? r[j] / r[2] : NaN);
+  return { n, dur, M, at, att, spd, sp, q, bh, prof, mom, thirds, half, hp, cov, pc, dist, ctrl: [ca, cb], shots,
+           blk: { 1: avg(shp[1], 0), 2: avg(shp[2], 0) }, wid: { 1: avg(shp[1], 1), 2: avg(shp[2], 1) } };
+}
+
+/* ---------- canvas helpers ---------- */
+function fit(c) { const r = c.getBoundingClientRect(), p = devicePixelRatio || 1; c.width = Math.round(r.width * p); c.height = Math.round(r.height * p); const g = c.getContext("2d"); g.setTransform(p, 0, 0, p, 0, 0); return { g, w: r.width, h: r.height, p }; }
+function pitch(g, w, h, L, W, { pad = 0, grid = true, ticks = false, alpha = 1 } = {}) {
+  const iw = w - 2 * pad, ih = h - 2 * pad, X = x => pad + (x / L + .5) * iw, Y = y => pad + (.5 - y / W) * ih, s = iw / L;
+  if (grid) { g.strokeStyle = "#f0f0f2"; g.lineWidth = 1; g.beginPath(); for (let x = -L / 2 + 5; x < L / 2; x += 5) { g.moveTo(Math.round(X(x)) + .5, pad); g.lineTo(Math.round(X(x)) + .5, pad + ih); } for (let y = -W / 2 + 5; y < W / 2; y += 5) { g.moveTo(pad, Math.round(Y(y)) + .5); g.lineTo(pad + iw, Math.round(Y(y)) + .5); } g.stroke(); }
+  g.strokeStyle = rgba(INK, alpha); g.lineWidth = 1; const R = (a, b, c, d) => g.strokeRect(Math.round(a) + .5, Math.round(b) + .5, Math.round(c), Math.round(d));
+  R(X(-L / 2), Y(W / 2), iw - 1, ih - 1);
+  g.beginPath(); g.moveTo(Math.round(X(0)) + .5, Y(W / 2)); g.lineTo(Math.round(X(0)) + .5, Y(-W / 2)); g.stroke();
+  g.beginPath(); g.arc(X(0), Y(0), 3 * s, 0, 7); g.stroke(); g.fillStyle = rgba(INK, alpha); g.fillRect(X(0) - 1.5, Y(0) - 1.5, 3, 3);
+  R(X(-L / 2), Y(4.5), 6 * s, 9 * s); R(X(L / 2 - 6), Y(4.5), 6 * s, 9 * s);
+  const gd = Math.max(3, Math.min(pad - 4, .9 * s)); if (pad > 0) { R(X(-L / 2) - gd, Y(1.5), gd, 3 * s); R(X(L / 2), Y(1.5), gd, 3 * s); }
+  else { g.fillRect(X(-L / 2), Y(1.5), 3, 3 * s); g.fillRect(X(L / 2) - 3, Y(1.5), 3, 3 * s); }
+  if (ticks) {
+    g.fillStyle = "#a1a1aa"; g.font = "10px " + getComputedStyle(document.body).fontFamily; g.textAlign = "center"; g.textBaseline = "top";
+    for (let x = 0; x <= L; x += 10) { g.fillText(x + (x === L ? " m" : ""), X(x - L / 2), pad + ih + 7); g.fillRect(Math.round(X(x - L / 2)), pad + ih, 1, 4); }
+    g.textAlign = "right"; g.textBaseline = "middle"; for (let y = 0; y <= W; y += 10) { g.fillText(y, pad - 7, Y(W / 2 - y)); g.fillRect(pad - 4, Math.round(Y(W / 2 - y)), 4, 1); }
+  }
+  return { X, Y, s, iw, ih };
+}
+
+/* ---------- minimap (eased sprites, interpolated ball) ---------- */
+const MM = {};
+function makeMap(c, T, pad, ticks, fill) {
+  const f = fit(c); for (const k in T) delete T[k]; Object.assign(T, f, { pad, small: !ticks });
+  T.bg = document.createElement("canvas"); T.bg.width = c.width; T.bg.height = c.height; const bg = T.bg.getContext("2d"); bg.setTransform(f.p, 0, 0, f.p, 0, 0);
+  if (fill) { bg.fillStyle = fill; bg.fillRect(0, 0, f.w, f.h); }
+  T.map = pitch(bg, f.w, f.h, D.L, D.W, { pad, ticks });
+}
+const MV = {}, VO = {};
+function sizeMini() { makeMap($("#mini"), MM, 24, true); }
+function sizeVideo() { Object.assign(VO, fit($("#vo"))); if ($("#vpip").classList.contains("on")) makeMap($("#vpip"), MV, 9, false, "rgba(255,255,255,.9)"); else MV.g = null; }
+function setTargets(pl) {
+  const used = new Set(), next = [];
+  for (const p of pl) {
+    let best = -1, bd = 3.5; SPR.forEach((s, j) => { if (used.has(j) || s.c !== p[2]) return; const q = Math.hypot(s.tx - p[0], s.ty - p[1]); if (q < bd) { bd = q; best = j; } });
+    if (best >= 0) { used.add(best); const s = SPR[best]; s.tx = p[0]; s.ty = p[1]; s.dead = false; next.push(s); }
+    else next.push({ x: p[0], y: p[1], tx: p[0], ty: p[1], c: p[2], a: 0 });
+  }
+  SPR.forEach((s, j) => { if (!used.has(j)) { s.dead = true; next.push(s); } }); SPR = next;
+}
+function ballAt(t, i) {
+  const a = F[i], b = F[i + 1]; if (!a || !a[2]) return null;
+  if (b && b[2] && b[0] - a[0] <= .45) { const f = Math.max(0, Math.min(1, (t - a[0]) / (b[0] - a[0]))); return [a[2][0] + (b[2][0] - a[2][0]) * f, a[2][1] + (b[2][1] - a[2][1]) * f]; }
+  return a[2];
+}
+function drawMini(t, i, T = MM) {
+  const { g, w, h } = T, L = D.L, W = D.W; if (!g) return; const { X, Y, s } = T.map;
+  g.clearRect(0, 0, w, h); g.drawImage(T.bg, 0, 0, w, h);
+  const live = SPR.filter(p => p.c && p.a > .5);
+  if (OPT.ctrl !== false && live.length >= 4) {
+    let a = 0, b = 0;
+    for (let x = -L / 2; x < L / 2; x++) for (let y = -W / 2; y < W / 2; y++) {
+      let bd = 1e9, bt = 0; for (const p of live) { const q = (p.x - x - .5) ** 2 + (p.y - y - .5) ** 2; if (q < bd) { bd = q; bt = p.c; } }
+      bt === 1 ? a++ : b++; g.fillStyle = rgba(TC[bt], .12); g.fillRect(X(x) + .5, Y(y + 1) + .5, s - 1, s - 1);
+    }
+    if (T === MM) { CTRL = [a, b]; const pa = pct(a, a + b); $("#rCA").textContent = pa + "%"; $("#rCB").textContent = 100 - pa + "%"; $("#cA").style.width = pa + "%"; $("#cB").style.width = 100 - pa + "%"; }
+  }
+  const ball = ballAt(t, i);
+  if (OPT.trail !== false) {
+    let k = i; const pts = []; while (k > 0 && F[k][0] > t - 3) { if (F[k][2]) pts.push([F[k][0], F[k][2]]); k--; }
+    if (ball) pts.unshift([t, ball]);
+    for (let j = 1; j < pts.length; j++) {
+      if (pts[j - 1][0] - pts[j][0] > .6) continue; g.strokeStyle = rgba(INK, .55 * (1 - (t - pts[j][0]) / 3)); g.lineWidth = 2;
+      g.beginPath(); g.moveTo(X(pts[j - 1][1][0]), Y(pts[j - 1][1][1])); g.lineTo(X(pts[j][1][0]), Y(pts[j][1][1])); g.stroke();
+    }
+  }
+  if (ball && OPT.xy !== false) {
+    g.strokeStyle = rgba(INK, .22); g.setLineDash([2, 3]); g.beginPath();
+    g.moveTo(X(ball[0]), Y(ball[1])); g.lineTo(X(ball[0]), T.pad + T.map.ih); g.moveTo(X(ball[0]), Y(ball[1])); g.lineTo(T.pad, Y(ball[1])); g.stroke(); g.setLineDash([]);
+  }
+  if (OPT.ppl !== false) for (const p of SPR) {
+    g.globalAlpha = p.a; g.beginPath(); g.arc(X(p.x), Y(p.y), (p.c ? 5.5 : 4) * (T.small ? .7 : 1), 0, 7);
+    if (p.c) { g.fillStyle = TC[p.c]; g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 1.5; g.stroke(); } else { g.fillStyle = "#fff"; g.fill(); g.strokeStyle = "#a1a1aa"; g.lineWidth = 1.2; g.stroke(); }
+  }
+  g.globalAlpha = 1;
+  const who = F[i][3];
+  if (OPT.poss !== false && who && ball) {
+    let best = null, bd = 9; for (const p of SPR) if (p.c === who && p.a > .5) { const q = Math.hypot(p.x - ball[0], p.y - ball[1]); if (q < bd) { bd = q; best = p; } }
+    if (best) { g.strokeStyle = TC[who]; g.lineWidth = 1.5; const r = T.small ? 7 : 10; g.strokeRect(X(best.x) - r, Y(best.y) - r, 2 * r, 2 * r); }
+  }
+  if (ball && OPT.ball !== false) {
+    const bx = X(ball[0]), by = Y(ball[1]); g.fillStyle = INK; g.beginPath(); g.arc(bx, by, 4, 0, 7); g.fill();
+    g.strokeStyle = rgba(INK, .3); g.lineWidth = 1; g.beginPath(); g.arc(bx, by, 9, 0, 7); g.stroke();
+    if (OPT.xy !== false && !T.small) {
+      const s1 = `${sgnf(ball[0])}, ${sgnf(ball[1])} m`; g.font = "11px " + getComputedStyle(document.body).fontFamily; const tw = g.measureText(s1).width;
+      const lx = bx + 14 + tw > w - 4 ? bx - 14 - tw - 10 : bx + 14; g.fillStyle = "rgba(255,255,255,.92)"; g.fillRect(lx, by - 22, tw + 10, 17);
+      g.fillStyle = INK; g.textAlign = "left"; g.textBaseline = "middle"; g.fillText(s1, lx + 5, by - 13.5);
+    }
+  }
+}
+
+/* ---------- video overlay: player boxes (eased between 5 Hz frames), ball, ball path; data at 2048 x 900 ---------- */
+function brackets(g, x1, y1, x2, y2, c) {
+  const a = Math.max(4, Math.min(11, (x2 - x1) / 3, (y2 - y1) / 4));
+  g.strokeStyle = rgba(c, .28); g.lineWidth = 1; g.strokeRect(x1, y1, x2 - x1, y2 - y1);
+  g.strokeStyle = c; g.lineWidth = 2; g.beginPath();
+  g.moveTo(x1, y1 + a); g.lineTo(x1, y1); g.lineTo(x1 + a, y1); g.moveTo(x2 - a, y1); g.lineTo(x2, y1); g.lineTo(x2, y1 + a);
+  g.moveTo(x2, y2 - a); g.lineTo(x2, y2); g.lineTo(x2 - a, y2); g.moveTo(x1 + a, y2); g.lineTo(x1, y2); g.lineTo(x1, y2 - a); g.stroke();
+}
+function drawVO(t, i) {
+  const { g, w, h } = VO; if (!g) return; g.clearRect(0, 0, w, h); const O = OV[D.key]; if (!O) return;
+  const s = Math.min(w / 2048, h / 900), ox = (w - 2048 * s) / 2, oy = (h - 900 * s) / 2, U = x => ox + x * s, V = y => oy + y * s;
+  if (OPT.vbox !== false) {
+    const A = O.p[i] || [], B = O.p[i + 1] || [], f = F[i + 1] ? Math.max(0, Math.min(1, (t - F[i][0]) / (F[i + 1][0] - F[i][0]))) : 0;
+    for (let k = 0; k < A.length; k += 5) {
+      let [x1, y1, x2, y2, c] = A.slice(k, k + 5), best = -1, bd = 45; const cx = (x1 + x2) / 2;
+      for (let j = 0; j < B.length; j += 5) { if (B[j + 4] !== c) continue; const q = Math.hypot((B[j] + B[j + 2]) / 2 - cx, B[j + 3] - y2); if (q < bd) { bd = q; best = j; } }
+      if (best >= 0) { x1 += (B[best] - x1) * f; y1 += (B[best + 1] - y1) * f; x2 += (B[best + 2] - x2) * f; y2 += (B[best + 3] - y2) * f; }
+      brackets(g, U(x1), V(y1), U(x2), V(y2), c ? TC[c] : "#d4d4d8");
+    }
+  }
+  const b = O.b, n = b.length / 2, fi = t * 10, i0 = Math.floor(fi), ok = j => j >= 0 && j < n && b[2 * j] >= 0;
+  if (OPT.vpath !== false) {
+    g.lineCap = "round";
+    for (let j = i0; j > i0 - 20; j--) {
+      let k = j - 1; while (k > j - 3 && !ok(k)) k--; if (!ok(j) || !ok(k)) continue;
+      const a = 1 - (i0 - j) / 20, p0 = [U(b[2 * k]), V(b[2 * k + 1])], p1 = [U(b[2 * j]), V(b[2 * j + 1])];
+      g.strokeStyle = `rgba(0,0,0,${.35 * a})`; g.lineWidth = 5; g.beginPath(); g.moveTo(...p0); g.lineTo(...p1); g.stroke();
+      g.strokeStyle = `rgba(255,255,255,${.95 * a})`; g.lineWidth = 2.2; g.beginPath(); g.moveTo(...p0); g.lineTo(...p1); g.stroke();
+    }
+  }
+  if (OPT.vball !== false && ok(i0)) {
+    let u = b[2 * i0], vv = b[2 * i0 + 1]; if (ok(i0 + 1)) { const f = fi - i0; u += (b[2 * i0 + 2] - u) * f; vv += (b[2 * i0 + 3] - vv) * f; }
+    const x = U(u), y = V(vv), r = Math.max(9, 14 * s * 2);
+    g.lineWidth = 3.5; g.strokeStyle = "rgba(0,0,0,.45)"; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke();
+    g.lineWidth = 1.8; g.strokeStyle = "#fff"; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke();
+    g.beginPath(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.moveTo(x + dx * (r + 3), y + dy * (r + 3)); g.lineTo(x + dx * (r + 9), y + dy * (r + 9)); } g.stroke();
+    const sp = X.spd[i] || X.spd[i - 1], txt = isFinite(sp) ? `BALL ${Math.round(sp * 3.6)} km/h` : "BALL";
+    g.font = "11px " + getComputedStyle(document.body).fontFamily; const tw = g.measureText(txt).width;
+    g.fillStyle = "rgba(11,11,12,.78)"; g.fillRect(x + r + 12, y - 9, tw + 12, 18); g.fillStyle = "#fff"; g.textAlign = "left"; g.textBaseline = "middle"; g.fillText(txt, x + r + 18, y);
+  }
+}
+
+/* ---------- telemetry ---------- */
+function readout(t, i) {
+  const f = F[i], b = f[2], L = D.L;
+  $("#rX").textContent = b ? sgnf(b[0]) + " m" : "not seen"; $("#rY").textContent = b ? sgnf(b[1]) + " m" : "—";
+  const s = X.spd[i] || X.spd[i - 1]; $("#rS").textContent = isFinite(s) ? Math.round(s * 3.6) + " km/h" : "—";
+  $("#rZ").textContent = b ? (b[0] < -L / 6 ? "Left third" : b[0] > L / 6 ? "Right third" : "Middle third") : "—";
+  $("#rP").innerHTML = f[3] ? `<span class="${f[3] === 1 ? "A" : "B"}">Team ${f[3] === 1 ? "A" : "B"}</span>` : `<span class="mut">loose / contested</span>`;
+  $("#rN").textContent = f[1].length;
+  let A = 0, B = 0; for (let k = i; k >= 0 && F[k][0] > t - 120; k--) F[k][3] === 1 ? A++ : F[k][3] === 2 && B++;
+  const r = A + B ? pct(A, A + B) : 50; $("#rRA").textContent = A + B ? r + "%" : "—"; $("#rRB").textContent = A + B ? 100 - r + "%" : "—"; $("#pA").style.width = r + "%"; $("#pB").style.width = 100 - r + "%";
+}
+
+/* ---------- timeline ---------- */
+const TL = {};
+function drawTL() {
+  const { g, w, h } = fit($("#tlc")); Object.assign(TL, { w }); const M = X.M, dur = X.dur, x = t => 20 + (w - 40) * t / dur, mid = 62, amp = 34;
+  g.fillStyle = "#fff"; g.fillRect(0, 0, w, h);
+  const mx = Math.max(1, ...X.mom.map(m => Math.max(m[0], m[1])));
+  g.strokeStyle = "#f0f0f2"; for (let m = 0; m <= dur / 60; m += 5) { g.beginPath(); g.moveTo(Math.round(x(m * 60)) + .5, 22); g.lineTo(Math.round(x(m * 60)) + .5, h - 18); g.stroke(); }
+  X.mom.forEach(([a, b], m) => {
+    const x0 = x(m * 60) + 1, bw = Math.max(1, x(60) - x(0) - 2); g.fillStyle = TC[1]; g.fillRect(x0, mid - amp * a / mx, bw, amp * a / mx);
+    g.fillStyle = TC[2]; g.fillRect(x0, mid, bw, amp * b / mx);
+  });
+  g.fillStyle = INK; g.fillRect(20, mid, w - 40, 1);
+  for (const k of D.kickoffs) { g.strokeStyle = rgba(INK, .5); g.setLineDash([3, 3]); g.beginPath(); g.moveTo(Math.round(x(k[0])) + .5, 18); g.lineTo(Math.round(x(k[0])) + .5, h - 18); g.stroke(); g.setLineDash([]); }
+  for (const s of X.shots) { const sx = x(s.t); g.fillStyle = TC[s.team]; g.beginPath(); g.moveTo(sx - 4, 8); g.lineTo(sx + 4, 8); g.lineTo(sx, 15); g.fill(); }
+  g.fillStyle = "#a1a1aa"; g.font = "10px " + getComputedStyle(document.body).fontFamily; g.textBaseline = "alphabetic"; g.textAlign = "center";
+  for (let m = 0; m <= dur / 60; m += 10) g.fillText(m + "′", x(m * 60), h - 4);
+}
+function tlTime(e) { const r = $("#tl").getBoundingClientRect(); return Math.max(0, Math.min(X.dur, (e.clientX - r.left - 20) / (r.width - 40) * X.dur)); }
+
+/* ---------- SVG charts ---------- */
+function svgCols(P) {
+  const W = 640, H = 230, l = 34, b = 26, t = 10, ih = H - b - t, bw = (W - l) / P.length;
+  let s = `<svg class="ch" viewBox="0 0 ${W} ${H}">`;
+  for (const g of [0, 25, 50, 75, 100]) { const y = t + ih * (1 - g / 100); s += `<line x1="${l}" x2="${W}" y1="${y}" y2="${y}" stroke="${g === 50 ? INK : "#eeeef0"}" ${g === 50 ? 'stroke-dasharray="3 3"' : ""}/><text x="${l - 8}" y="${y + 4}" text-anchor="end">${g}</text>`; }
+  P.forEach(([a, c], i) => {
+    const T = a + c || 1, ha = ih * a / T, x = l + i * bw + 4, w = bw - 8;
+    s += `<rect x="${x}" y="${t}" width="${w}" height="${ih - ha}" fill="${TC[2]}" opacity=".9"/><rect x="${x}" y="${t + ih - ha}" width="${w}" height="${ha}" fill="${TC[1]}"/>`;
+    s += `<text x="${x + w / 2}" y="${t + ih - ha - 6}" text-anchor="middle" style="fill:#fff;font-size:10px">${pct(a, T)}</text><text x="${x + w / 2}" y="${H - 8}" text-anchor="middle">${i * 5}–${i * 5 + 5}</text>`;
+  });
+  return s + "</svg>";
+}
+function svgMomentum(mom) {
+  const W = 640, H = 150, l = 34, t = 6, b = 22, ih = H - t - b, mid = t + ih / 2, n = mom.length;
+  const r = mom.map(([a, c]) => a + c ? (a - c) / (a + c) : 0), sm = r.map((_, i) => { let s = 0, k = 0; for (let j = i - 1; j <= i + 1; j++) if (r[j] !== undefined) { s += r[j]; k++; } return s / k; });
+  const x = i => l + (W - l) * i / Math.max(1, n - 1), y = vv => mid - vv * ih / 2;
+  const pts = sm.map((vv, i) => `${x(i)},${y(vv)}`).join(" ");
+  let s = `<svg class="ch" viewBox="0 0 ${W} ${H}"><defs><clipPath id="cpA"><rect x="0" y="0" width="${W}" height="${mid}"/></clipPath><clipPath id="cpB"><rect x="0" y="${mid}" width="${W}" height="${H}"/></clipPath></defs>`;
+  const area = `${x(0)},${mid} ${pts} ${x(n - 1)},${mid}`;
+  s += `<polygon points="${area}" fill="${TC[1]}" opacity=".85" clip-path="url(#cpA)"/><polygon points="${area}" fill="${TC[2]}" opacity=".85" clip-path="url(#cpB)"/>`;
+  s += `<line x1="${l}" x2="${W}" y1="${mid}" y2="${mid}" stroke="${INK}"/><text x="${l - 8}" y="${t + 10}" text-anchor="end">A</text><text x="${l - 8}" y="${H - b}" text-anchor="end">B</text>`;
+  for (let m = 0; m < n; m += 10) s += `<text x="${x(m)}" y="${H - 4}" text-anchor="middle">${m}′</text>`;
+  return s + "</svg>";
+}
+function svgLines(S, { lo, hi, step, unit }) {
+  const W = 640, H = 250, l = 38, t = 10, b = 24, ih = H - t - b, n = S[0].v.length;
+  const sm = a => a.map((_, i) => { let s = 0, k = 0; for (let j = i - 1; j <= i + 1; j++) if (isFinite(a[j])) { s += a[j]; k++; } return k ? s / k : NaN; });
+  const x = i => l + (W - l) * i / Math.max(1, n - 1), y = vv => t + ih * (1 - (vv - lo) / (hi - lo));
+  let s = `<svg class="ch" viewBox="0 0 ${W} ${H}">`;
+  for (let g = lo; g <= hi; g += step) s += `<line x1="${l}" x2="${W}" y1="${y(g)}" y2="${y(g)}" stroke="#eeeef0"/><text x="${l - 8}" y="${y(g) + 4}" text-anchor="end">${g}</text>`;
+  for (let m = 0; m < n; m += 10) s += `<text x="${x(m)}" y="${H - 4}" text-anchor="middle">${m}′</text>`;
+  for (const k of D.halves.slice(1)) s += `<line x1="${x(k.t0 / 60)}" x2="${x(k.t0 / 60)}" y1="${t}" y2="${t + ih}" stroke="${INK}" stroke-dasharray="3 3"/><text x="${x(k.t0 / 60) + 6}" y="${t + 12}" text-anchor="start">half-time</text>`;
+  S.forEach((q, qi) => {
+    const a = sm(q.v); let d = "", pen = false; a.forEach((vv, i) => { if (!isFinite(vv)) { pen = false; return; } d += (pen ? "L" : "M") + x(i).toFixed(1) + "," + y(Math.max(lo, Math.min(hi, vv))).toFixed(1); pen = true; });
+    const mean = a.filter(isFinite).reduce((p, c, _, A) => p + c / A.length, 0);
+    s += `<line x1="${l}" x2="${W}" y1="${y(mean)}" y2="${y(mean)}" stroke="${q.c}" stroke-dasharray="1 4" opacity=".7"/><path d="${d}" fill="none" stroke="${q.c}" stroke-width="2"/>`;
+    s += `<text x="${W}" y="${y(mean) + (qi ? 16 : -7)}" text-anchor="end" style="fill:${q.c}">${q.n} avg ${mean.toFixed(1)} ${unit}</text>`;
+  });
+  return s + "</svg>";
+}
+function svgHist(vals, { bins, max, lab, col = INK, marks = [] }) {
+  const W = 640, H = 230, l = 34, t = 10, b = 26, ih = H - t - b, tot = vals.reduce((a, c) => a + c, 0) || 1, mx = Math.max(...vals) / tot, bw = (W - l) / bins;
+  const top = Math.ceil(mx * 100 / 5) * 5 || 5;
+  let s = `<svg class="ch" viewBox="0 0 ${W} ${H}">`;
+  for (let g = 0; g <= top; g += top / 4) s += `<line x1="${l}" x2="${W}" y1="${t + ih * (1 - g / top)}" y2="${t + ih * (1 - g / top)}" stroke="#eeeef0"/><text x="${l - 8}" y="${t + ih * (1 - g / top) + 4}" text-anchor="end">${Math.round(g)}%</text>`;
+  vals.forEach((c, i) => { const hh = ih * (100 * c / tot) / top; s += `<rect x="${l + i * bw + 1}" y="${t + ih - hh}" width="${Math.max(1, bw - 2)}" height="${hh}" fill="${typeof col === "function" ? col(i) : col}"/>`; });
+  lab.forEach(([i, txt]) => s += `<text x="${l + i * bw}" y="${H - 8}" text-anchor="middle">${txt}</text>`);
+  marks.forEach(([i, txt]) => s += `<line x1="${l + i * bw}" x2="${l + i * bw}" y1="${t}" y2="${t + ih}" stroke="${INK}" stroke-dasharray="3 3"/><text x="${l + i * bw + 6}" y="${t + 12}" text-anchor="start" style="fill:${INK}">${txt}</text>`);
+  return s + "</svg>";
+}
+
+/* ---------- heat maps: blurred 1 m grid, banded ramp, drawn on a white pitch ---------- */
+function heat(c, H, col) {
+  const { g, w, h, p } = fit(c), Wd = H.length, Ld = H[0].length;
+  g.fillStyle = "#fff"; g.fillRect(0, 0, w, h);
+  const o = document.createElement("canvas"); o.width = Ld; o.height = Wd; const og = o.getContext("2d"), im = og.createImageData(Ld, Wd);
+  let mx = 0; H.forEach(r => r.forEach(vv => mx = Math.max(mx, vv)));
+  H.forEach((r, y) => r.forEach((vv, x) => { im.data[4 * ((Wd - 1 - y) * Ld + x) + 3] = Math.round(255 * Math.pow(vv / (mx || 1), .65)); })); og.putImageData(im, 0, 0);
+  const m = document.createElement("canvas"); m.width = c.width; m.height = c.height; const mg = m.getContext("2d");
+  mg.filter = `blur(${Math.round(m.width / 55)}px)`; mg.drawImage(o, 0, 0, m.width, m.height);
+  const d = mg.getImageData(0, 0, m.width, m.height), px = d.data; let top = 1; for (let k = 3; k < px.length; k += 4) top = Math.max(top, px[k]);
+  const [r0, g0, b0] = hex(col), LV = 10;
+  for (let k = 0; k < px.length; k += 4) {
+    const q = Math.floor(px[k + 3] / top * LV) / LV; if (q <= 0) { px[k + 3] = 0; continue; }
+    const mix = Math.min(1, q / .7), dk = Math.max(0, (q - .7) / .3) * .5;
+    px[k] = (255 + (r0 - 255) * mix) * (1 - dk); px[k + 1] = (255 + (g0 - 255) * mix) * (1 - dk); px[k + 2] = (255 + (b0 - 255) * mix) * (1 - dk); px[k + 3] = 255;
+  }
+  mg.putImageData(d, 0, 0); g.drawImage(m, 0, 0, w, h);
+  pitch(g, w, h, D.L, D.W, { grid: false, alpha: .85 });
+}
+const rampCss = col => `linear-gradient(90deg, #fff, ${col} 70%, ${rgba(col, 1)})`;
+
+/* ---------- page ---------- */
+function open(d) {
+  D = d; F = d.frames; X = derive(d); lastI = -1; SPR = []; $("#load").classList.remove("on");
+  v.src = "video/" + d.key + ".mp4"; v.playbackRate = +(localStorage.getItem("mt-speed") || 1); speeds(); render();
+}
+function render() {
+  const d = D, idx = MATCHES.findIndex(m => m[0] === d.key);
+  $("#mName").textContent = MATCHES[idx][1]; $("#mIdx").textContent = `${String(idx + 1).padStart(2, "0")} / ${String(MATCHES.length).padStart(2, "0")}`;
+  $("#mDur").textContent = mmss(X.dur); $("#mPitch").textContent = `${d.L} × ${d.W} m`; $("#tDur").textContent = mmss(X.dur);
+  $("#kitA").style.background = d.teams[1]; $("#kitB").style.background = d.teams[2]; $("#kitA").title = "Detected shirt colour " + d.teams[1]; $("#kitB").title = "Detected shirt colour " + d.teams[2];
+  $("#fmeta").textContent = `${X.n.toLocaleString("en")} frames analysed · ${MATCHES[idx][1]}`;
+  document.title = `${MATCHES[idx][1]} — MeciulTau Match Intelligence`;
+
+  const sA = X.shots.filter(s => s.team === 1).length, sB = X.shots.filter(s => s.team === 2).length, pA = d.possession[1], pB = d.possession[2];
+  const cT = X.ctrl[0] + X.ctrl[1], cA = pct(X.ctrl[0], cT);
+  const K = (l, vv, s, extra = "") => `<div class="kpi"><div class="l">${l}</div><div class="v">${vv}</div>${extra}<div class="s">${s}</div></div>`;
+  $("#kpis").innerHTML =
+    K("Possession", `<span class="A">${pA}</span><span class="mut"> / </span><span class="B">${pB}</span><small>%</small>`, "player within 1 m of the ball", `<div class="split"><i style="width:${pA}%;background:var(--A)"></i><i style="width:${pB}%;background:var(--B)"></i></div>`)
+    + K("Shot moments", `<span class="A">${sA}</span><span class="mut"> – </span><span class="B">${sB}</span>`, `${X.shots.length} auto-detected, unreviewed`)
+    + K("Space control", `<span class="A">${cA}</span><span class="mut"> / </span><span class="B">${100 - cA}</span><small>%</small>`, "pitch area closest to each team", `<div class="split"><i style="width:${cA}%;background:var(--A)"></i><i style="width:${100 - cA}%;background:var(--B)"></i></div>`)
+    + K("Ball tracked", `${pct(X.cov, X.n)}<small>%</small>`, "of all frames, in metres")
+    + K("Ball distance", `${(X.dist / 1000).toFixed(2)}<small>km</small>`, `top speed ${Math.round(X.q(.995) * 3.6)} km/h (p99.5)`)
+    + K("Players / frame", `${(X.pc / X.n).toFixed(1)}`, `${Math.round(X.pc / 1000).toLocaleString("en")}k player positions`);
+
+  // possession
+  $("#pbA").innerHTML = `${pA}<small>%</small>`; $("#pbB").innerHTML = `${pB}<small>%</small>`; $("#ptA").style.width = pA + "%"; $("#ptB").style.width = pB + "%";
+  const own = X.mom.reduce((a, m) => [a[0] + m[0], a[1] + m[1]], [0, 0]); $("#possNote").textContent = `${Math.round((own[0] + own[1]) / 5 / 60)} min of controlled ball`;
+  const th = tm => { const T = X.thirds[tm], s = T[0] + T[1] + T[2] || 1; return `<div class="row"><span class="${tm === 1 ? "A" : "B"}">Team ${tm === 1 ? "A" : "B"}</span><div class="bar">${T.map((c, k) => `<i style="width:${100 * c / s}%;background:${rgba(TC[tm], [.35, .65, 1][k])}">${pct(c, s)}%</i>`).join("")}</div></div>`; };
+  $("#thirds").innerHTML = th(1) + th(2) + `<div class="axis"><span></span><span>Own third</span><span>Middle third</span><span>Final third</span></div>`;
+  $("#p5").innerHTML = svgCols(d.poss5); $("#mom").innerHTML = svgMomentum(X.mom);
+
+  // heat
+  heat($("#hA"), d.heat[1], TC[1]); heat($("#hB"), d.heat[2], TC[2]); heat($("#hC"), X.bh, INK);
+  $("#rampA").style.background = rampCss(TC[1]); $("#rampB").style.background = rampCss(TC[2]); $("#rampC").style.background = rampCss(INK);
+  const hs = tm => { const [o, a] = X.half[tm]; return `${pct(a, o + a)}% in attacking half`; };
+  $("#hAs").textContent = hs(1); $("#hBs").textContent = hs(2); $("#hAn").textContent = `${Math.round(X.hp[1] / 1000)}k positions`; $("#hBn").textContent = `${Math.round(X.hp[2] / 1000)}k positions`;
+  $("#hCn").textContent = `${Math.round(X.cov / 1000)}k positions`; const pr = X.prof, pt = pr.reduce((a, c) => a + c, 0) || 1, Lq = d.L / 3;
+  $("#hCs").textContent = `middle third ${pct(pr.slice(Math.round(Lq), Math.round(2 * Lq)).reduce((a, c) => a + c, 0), pt)}% of the time`;
+
+  // ball physics
+  const kmh = X.sp.map(s => s * 3.6), B = new Array(30).fill(0); kmh.forEach(k => B[Math.min(29, Math.floor(k / 3))]++);
+  $("#spd").innerHTML = svgHist(B, { bins: 30, lab: [0, 5, 10, 15, 20, 25].map(i => [i, i * 3]), col: i => i * 3 >= 40 ? TC[1] : INK, marks: [[Math.round(X.q(.5) * 3.6) / 3, "median"]] });
+  $("#spdS").innerHTML = `<div><div class="v">${Math.round(X.q(.5) * 3.6)} km/h</div><div class="l">median</div></div><div><div class="v">${Math.round(X.q(.9) * 3.6)} km/h</div><div class="l">90th percentile</div></div><div><div class="v">${pct(kmh.filter(k => k >= 40).length, kmh.length)}%</div><div class="l">of time above 40 km/h</div></div>`;
+  $("#prof").innerHTML = svgHist(pr, { bins: d.L, lab: [[0, "L goal"], [d.L / 2, "halfway"], [d.L, "R goal"]], col: i => i < Lq || i >= 2 * Lq ? INK : "#b4b4ba", marks: [] });
+  $("#profS").innerHTML = ["Left third", "Middle third", "Right third"].map((n, k) => `<div><div class="v">${pct(pr.slice(Math.round(k * Lq), Math.round((k + 1) * Lq)).reduce((a, c) => a + c, 0), pt)}%</div><div class="l">${n}</div></div>`).join("");
+
+  // shape
+  $("#blk").innerHTML = svgLines([{ v: X.blk[1], c: TC[1], n: "A" }, { v: X.blk[2], c: TC[2], n: "B" }], { lo: 0, hi: d.L, step: 10, unit: "m" });
+  $("#wid").innerHTML = svgLines([{ v: X.wid[1], c: TC[1], n: "A" }, { v: X.wid[2], c: TC[2], n: "B" }], { lo: 0, hi: d.W, step: 5, unit: "m" });
+
+  // shots
+  const goalL = X.shots.filter(s => s.goal === "L").length;
+  $("#shN").textContent = `${X.shots.length} shots · left goal ${goalL} · right goal ${X.shots.length - goalL}`;
+  $("#shots").innerHTML = X.shots.map((s, k) => `<tr data-t="${s.t}"><td class="mut">${String(k + 1).padStart(2, "0")}</td><td>${mmss(s.t)}</td><td><span class="sq" style="background:${TC[s.team]}"></span>${s.team ? "Team " + (s.team === 1 ? "A" : "B") : '<span class="mut">unassigned</span>'}</td><td>${s.goal === "L" ? "Left" : "Right"}</td><td class="mut">${s.b ? sgnf(s.b[0]) + ", " + sgnf(s.b[1]) : "—"}</td><td class="go">watch ▸</td></tr>`).join("");
+  $$("#shots tr").forEach(r => r.onclick = () => { seek(+r.dataset.t - 6); v.play(); $("#live").scrollIntoView({ behavior: "smooth" }); });
+  const dists = X.shots.filter(s => s.b).map(s => Math.hypot(s.b[0] - (s.goal === "L" ? -d.L / 2 : d.L / 2), s.b[1]));
+  const med = dists.sort((a, b) => a - b)[Math.floor(dists.length / 2)] || 0;
+  $("#shS").innerHTML = `<div><div class="v"><span class="A">${sA}</span> – <span class="B">${sB}</span></div><div class="l">Team A – Team B</div></div><div><div class="v">${med.toFixed(1)} m</div><div class="l">median distance to goal</div></div><div><div class="v">${(X.shots.length / (X.dur / 600)).toFixed(1)}</div><div class="l">shots per 10 min</div></div>`;
+
+  $("#vtag").textContent = `Panoramic feed · ${MATCHES[idx][1]}`;
+  layout();
+}
+function drawShotMap() {
+  const { g, w, h } = fit($("#smap")); const m = pitch(g, w, h, D.L, D.W, { pad: 24, ticks: true });
+  for (const s of X.shots) { if (!s.b) continue; g.beginPath(); g.arc(m.X(s.b[0]), m.Y(s.b[1]), 6, 0, 7); g.fillStyle = rgba(TC[s.team], .85); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 1.5; g.stroke(); }
+}
+function layout() { if (!D) return; sizeMini(); sizeVideo(); drawTL(); drawShotMap(); lastI = -1; }
+function seek(t) { v.currentTime = Math.max(0, Math.min(X.dur, (v.duration || X.dur) - 0.5, t)); }
+function speeds() { $$("#speeds button").forEach(b => b.classList.toggle("on", +b.dataset.s === v.playbackRate)); }
+
+/* ---------- controls ---------- */
+MATCHES.forEach(([k, n]) => { const b = document.createElement("button"); b.textContent = n; b.dataset.k = k; b.onclick = () => pick(k); $("#tabs").append(b); });
+[1, 2, 4, 8].forEach(s => { const b = document.createElement("button"); b.textContent = s + "×"; b.dataset.s = s; b.onclick = () => { v.playbackRate = s; localStorage.setItem("mt-speed", s); speeds(); }; $("#speeds").append(b); });
+$$(".tg input").forEach(c => { if (OPT[c.dataset.o] === false) c.checked = false; c.onchange = () => { OPT[c.dataset.o] = c.checked; localStorage.setItem("mt-opt", JSON.stringify(OPT)); syncV(); }; });
+function syncV() { const on = OPT.vmap !== false; $("#bMap").classList.toggle("on", on); $("#vpip").classList.toggle("on", on); if (D) sizeVideo(); }
+$("#vbtns").onclick = $("#vmenu").onclick = e => e.stopPropagation();
+$("#bMap").onclick = () => { const c = $('[data-o="vmap"]'); c.checked = !c.checked; c.onchange(); };
+$("#bMenu").onclick = () => { $("#vmenu").classList.toggle("on"); $("#bMenu").classList.toggle("on"); };
+document.addEventListener("click", e => { if (!$("#vmenu").contains(e.target) && e.target !== $("#bMenu")) { $("#vmenu").classList.remove("on"); $("#bMenu").classList.remove("on"); } });
+syncV();
+const toggle = () => v.paused ? v.play() : v.pause();
+$("#vid").onclick = toggle; $("#bPlay").onclick = toggle;
+v.onplay = () => { $("#bPlay").textContent = "Pause"; $("#vid").classList.add("playing"); }; v.onpause = () => { $("#bPlay").textContent = "Play"; $("#vid").classList.remove("playing"); };
+$("#bBack").onclick = () => seek(v.currentTime - 10); $("#bFwd").onclick = () => seek(v.currentTime + 10);
+const jumpShot = dir => { const t = v.currentTime + 6, S = X.shots.map(s => s.t); const n = dir > 0 ? S.find(s => s > t + .5) : [...S].reverse().find(s => s < t - .5); if (n !== undefined) { seek(n - 6); v.play(); } };
+$("#bNextS").onclick = () => jumpShot(1); $("#bPrevS").onclick = () => jumpShot(-1);
+let drag = false; const tl = $("#tl");
+tl.onmousedown = e => { drag = true; seek(tlTime(e)); };
+addEventListener("mouseup", () => drag = false);
+tl.onmousemove = e => { const t = tlTime(e), hv = $("#hv"); hv.style.display = "block"; hv.style.left = (20 + (TL.w - 40) * t / X.dur) + "px"; hv.firstChild.textContent = mmss(t); if (drag) seek(t); };
+tl.onmouseleave = () => $("#hv").style.display = "none";
+addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" && e.target.type !== "checkbox") return;
+  if (e.key === "m" || e.key === "M") { const c = $('[data-o="vmap"]'); c.checked = !c.checked; c.onchange(); }
+  else if (e.key === " ") { e.preventDefault(); toggle(); } else if (e.key === "ArrowLeft") seek(v.currentTime - 5); else if (e.key === "ArrowRight") seek(v.currentTime + 5);
+  else if (/^[1-6]$/.test(e.key)) { const c = $$(".panel .tg input")[+e.key - 1]; c.checked = !c.checked; c.onchange(); }
+});
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (D) render(); }, 200); });
+
+/* ---------- render loop ---------- */
+let prev = 0;
+function loop(now) {
+  requestAnimationFrame(loop); if (!D || !MM.g) return;
+  const dt = Math.min(.1, (now - prev) / 1000 || 0); prev = now;
+  const t = v.currentTime, i = X.at(t);
+  if (i !== lastI) { if (Math.abs(i - lastI) > 8) SPR = []; setTargets(F[i][1]); lastI = i; readout(t, i); }
+  const k = 1 - Math.exp(-dt * 11);
+  SPR = SPR.filter(s => { s.x += (s.tx - s.x) * k; s.y += (s.ty - s.y) * k; s.a = Math.max(0, Math.min(1, s.a + (s.dead ? -dt * 5 : dt * 5))); return !(s.dead && s.a <= 0); });
+  drawMini(t, i); if (MV.g) drawMini(t, i, MV); drawVO(t, i);
+  $("#ph").style.left = (20 + (TL.w - 40) * t / X.dur) + "px"; $("#tNow").textContent = mmss(t);
+  $("#rClock").textContent = mmss(t) + "." + Math.floor((t % 1) * 10);
+}
+requestAnimationFrame(loop);
+pick(localStorage.getItem("mt-match") && MATCHES.some(m => m[0] === localStorage.getItem("mt-match")) ? localStorage.getItem("mt-match") : "mog3");
+</script>
+</body>
+</html>

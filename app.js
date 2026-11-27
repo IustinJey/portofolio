@@ -14,6 +14,76 @@ const $$ = (q, s = document) => Array.from(s.querySelectorAll(q));
 const state = {
   projects: [
     {
+      title: 'MeciulTau',
+      logo: 'MeciulTau.png',
+      short: 'Automatic football match analysis from one panoramic camera.',
+      overview:
+        'Every player and the ball tracked from one fixed camera. Raw video in; possession, heat maps, ball speed and automatic goal clips out. Built in Python for meciultau.ro.',
+      role: 'Contract · Computer vision · Python',
+      year: '2026',
+      stack: 'Python · PyTorch · YOLO · SAM 2 · OpenCV · FFmpeg',
+      demo: 'demo/meciultau/',
+      repo: '#',
+      gallery: [
+        { src: 'MeciulTau1.jpg', alt: 'Live tracking: players by team, ball speed, minimap with the ball path' },
+        { src: 'MeciulTau2.jpg', alt: 'Possession by team and by 5-minute period' },
+        { src: 'MeciulTau3.jpg', alt: 'Heat maps for both teams and the ball' }
+      ]
+    },
+    {
+      title: 'Renov',
+      logo: 'Renov.png',
+      short: 'Virtual staging for real estate. 2,000+ users.',
+      overview:
+        'Photograph an empty room, get it furnished and photoreal, from every angle, in minutes. Renov rebuilds the room in 3D and places real, buyable furniture in it, so every photo of the room shows the same pieces. I built the whole platform and run it in production.',
+      role: 'Founder · Product · Engineering',
+      year: '2026',
+      stack: 'React · TypeScript · Postgres · three.js · Docker · AI',
+      demo: 'https://renov.space',
+      repo: '#',
+      gallery: [
+        { src: 'Renov1.jpg', alt: 'renov.space' },
+        { src: 'Renov7.mp4', alt: 'Product demo', type: 'video' },
+        { src: 'Renov3.jpg', alt: 'Same room, empty and staged in Renov' },
+        { src: 'Renov2.jpg', alt: 'The editor: render with real products' },
+        { src: 'Renov4.jpg', alt: 'Styles' },
+        { src: 'Renov5.jpg', alt: 'SEO page: multi-angle virtual staging' },
+        { src: 'Renov6.jpg', alt: 'SEO page: best virtual staging software' }
+      ]
+    },
+    {
+      title: 'Oru',
+      logo: 'Oru.png',
+      short: 'He does the work, you press Send.',
+      overview:
+        'Oru reads your LinkedIn, spots the people worth your time and drafts every reply in your voice. Follow-ups never slip again. Nothing leaves without your click.',
+      role: 'Founder · Product · Engineering',
+      year: '2026',
+      stack: 'JavaScript · LLMs',
+      demo: 'https://oru.best',
+      repo: '#',
+      gallery: [
+        { src: 'Oru1.jpg', alt: 'oru.best' },
+        { src: 'Oru4.mp4', alt: 'Promo', type: 'video' },
+        { src: 'Oru2.jpg', alt: 'Today, drafts and messages' },
+        { src: 'Oru3.jpg', alt: 'Replies and follow-ups' }
+      ]
+    },
+    {
+      title: 'Rithmo Wheel',
+      logo: 'RW.png',
+      short: 'Ultralight regenerative CVT drive with seamless, infinite gear ratios.',
+      overview: 'Ultralight regenerative CVT drive with seamless, infinite gear ratios.',
+      role: 'Branding · 3D Visualization ·',
+      year: '2023',
+      stack: 'Blender · Unreal Engine · Design Language',
+      demo: '#',
+      repo: '#',
+      gallery: [
+        { src: 'RW1.mp4', alt: 'Cinematic prototype demo', type: 'video' }
+      ],
+    },
+    {
       title: 'Millenium+',
       logo: 'MilleniumPlus.png',
       short: 'Ophthalmology practice management suite tailored to a real clinic workflow.',
@@ -91,20 +161,6 @@ const state = {
       gallery: [
         { src: 'Knottrax1.png', alt: 'Heatmap view' }
       ]
-    },
-    {
-      title: 'Rithmo Wheel',
-      logo: 'RW.png',
-      short: 'Ultralight regenerative CVT drive with seamless, infinite gear ratios.',
-      overview: 'Ultralight regenerative CVT drive with seamless, infinite gear ratios.',
-      role: 'Branding · 3D Visualization ·',
-      year: '2023',
-      stack: 'Blender · Unreal Engine · Design Language',
-      demo: '#',
-      repo: '#',
-      gallery: [
-        { src: 'RW1.mp4', alt: 'Cinematic prototype demo', type: 'video' }
-      ],
     }
 
   ],
